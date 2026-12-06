@@ -58,6 +58,32 @@ answers and typed sums are written on the display. They run on the computer, not
 version code on line 1 of `version.txt` goes up with every release; the version name on line 2 is
 the one in the app's settings.
 
+### Continuous integration
+
+GitHub Actions builds it (`.github/workflows/build.yml`):
+
+| | When | App | Artifacts |
+| --- | --- | --- | --- |
+| **Test build** | every push to `main`, PRs, manual runs | "Calculator Dev" (`app.roll.calculator.dev`) | `calculator-dev-apk` on the run page |
+| **Release** | a push to the `release` branch, or a version tag | "Calculator" (`app.roll.calculator`) | attached to a GitHub Release |
+
+A release is tagged with the version name on line 2 of `version.txt`, and its notes come from that
+version's section of `CHANGELOG.md`. Every build runs `scripts/check-docs.py` and the unit tests
+first and stops if either fails; release builds are opened on an emulator before anything is
+published.
+
+Signing keys are repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `DEV_KEYSTORE_BASE64` | base64 of the dev keystore (alias `calculator-dev`) |
+| `DEV_KEYSTORE_PASSWORD` | its password (store and key) |
+| `RELEASE_KEYSTORE_BASE64` | base64 of the release keystore (alias `calculator`) |
+| `RELEASE_KEYSTORE_PASSWORD` | its password (store and key) |
+
+Without the dev key, test builds are signed with a throwaway key and the run says so; a release
+refuses to build without its key.
+
 ## Permissions
 
 Calculator asks for no permissions and has no internet access.
