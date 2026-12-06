@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A rounded calculator body; the display and the keys are holes (even-odd fill), so the
+     monochrome themed icon shows them too. Kept inside the 66dp safe zone of the 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M33,25 H75 A8,8 0 0 1 83,33 V75 A8,8 0 0 1 75,83 H33 A8,8 0 0 1 25,75 V33 A8,8 0 0 1 33,25 Z M33,34 H75 V46 H33 Z M37,55 A3.5,3.5 0 1 0 44,55 A3.5,3.5 0 1 0 37,55 Z M50.5,55 A3.5,3.5 0 1 0 57.5,55 A3.5,3.5 0 1 0 50.5,55 Z M64,55 A3.5,3.5 0 1 0 71,55 A3.5,3.5 0 1 0 64,55 Z M37,66 A3.5,3.5 0 1 0 44,66 A3.5,3.5 0 1 0 37,66 Z M50.5,66 A3.5,3.5 0 1 0 57.5,66 A3.5,3.5 0 1 0 50.5,66 Z M37,77 A3.5,3.5 0 1 0 44,77 A3.5,3.5 0 1 0 37,77 Z M50.5,77 A3.5,3.5 0 1 0 57.5,77 A3.5,3.5 0 1 0 50.5,77 Z" />
+</vector>

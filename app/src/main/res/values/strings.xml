@@ -1,0 +1,30 @@
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_name">Calculator</string>
+
+    <!-- The keypads, named in the bottom bar -->
+    <string name="layout_basic">Basic</string>
+    <string name="layout_scientific">Scientific</string>
+
+    <!-- Keys whose label is a symbol read out by a screen reader -->
+    <string name="key_clear">Clear all</string>
+    <string name="key_delete">Delete</string>
+
+    <!-- Angle unit -->
+    <string name="angle_degrees_short">DEG</string>
+    <string name="angle_radians_short">RAD</string>
+    <string name="angle_switch">Switch between degrees and radians</string>
+
+    <!-- Why a sum can't be worked out -->
+    <string name="problem_nothing_typed">Type a sum to work out.</string>
+    <string name="problem_unfinished">The sum isn\'t finished.</string>
+    <string name="problem_left_over">There\'s a piece left over.</string>
+    <string name="problem_number_missing">There\'s a number missing.</string>
+    <string name="problem_bracket_open">A bracket isn\'t closed.</string>
+    <string name="problem_divide_by_zero">You can\'t divide by zero.</string>
+    <string name="problem_log_needs_positive">log and ln need a number above zero.</string>
+    <string name="problem_root_needs_positive">√ needs a number of zero or more.</string>
+    <string name="problem_tan_undefined">tan has no answer at 90°.</string>
+    <string name="problem_no_answer">That has no answer.</string>
+    <string name="problem_unknown_function">That function isn\'t on this calculator.</string>
+    <string name="problem_unknown_symbol">That symbol can\'t be used here.</string>
+</resources>

@@ -1,0 +1,67 @@
+# Calculator
+
+A calculator app for Android 16 and up, built with Jetpack Compose and Material 3 Expressive,
+laid out like the calculator apps people already know: a display with the sum being typed and its
+answer underneath, and a keypad that switches between a basic and a scientific one from the bottom
+bar. On a tablet, or a phone on its side, the display and the keypad sit side by side instead. It
+takes its colours from the wallpaper, as Gallery, Siphon, Contacts and Dialtone do.
+
+Every sum is worked out in the order arithmetic expects rather than left to right as it was typed:
+brackets first, then powers, then multiplication and division, then addition and subtraction.
+
+Everything stays on the phone. Calculator has no account, no cloud and no internet permission
+(the build strips it even if a library asks for it), and uses no Google services.
+
+## Layouts
+
+| Layout | What's on it |
+| --- | --- |
+| **Basic** | digits, `.`, `+` `−` `×` `÷`, `%`, `AC`, `⌫` and `=`. |
+| **Scientific** | everything in Basic, with `sin` `cos` `tan` `ln` `log` `√` `^` `π` `(` `)` in the rows above it. |
+
+Both keep the digits, the operators and `0` `.` `=` at the bottom, so switching pads doesn't move
+the keys a thumb already knows.
+
+## Features
+
+- **Order of operations:** `2+3×4` is 14, `2^3^2` is 512 (right to left), `10−2−3` is 5 (left to
+  right), and `−3^2` is −9 while `(−3)^2` is 9.
+- **Live answer:** the answer is worked out again after every key, so the display shows what the
+  sum is worth as it's typed, not only after `=`.
+- **Functions:** `sin`, `cos`, `tan`, `ln`, `log`, `√` and powers, plus the constants `π` and `e`.
+- **Angles:** the scientific keypad shows a DEG/RAD chip; trigonometry keys change answer with it,
+  and `tan` at 90° says it has no answer instead of returning a huge number.
+- **Number beside a bracket multiplies:** `2(3+4)` is 14, `2π` is 6.283…, `3sin(30)` is 1.5.
+- **Percent:** `%` takes a hundredth, so `200×10%` is 20.
+- **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum.
+- **Delete:** takes back a whole function name at a time, so `sin(` goes in one press.
+- **Mistakes explained:** dividing by zero, the root of a negative number, logarithms of zero and
+  unclosed brackets each say why, instead of leaving the display blank.
+- **Kept through rotation:** the sum and the chosen keypad survive turning the phone and Android
+  reclaiming the app in the background.
+- **Readable keys:** `AC` and `⌫` are read out as "Clear all" and "Delete", and every colour comes
+  from the wallpaper's palette in light and dark.
+- **No permissions:** Calculator asks for nothing.
+
+## Building
+
+To build locally (JDK 21 and the Android SDK required):
+
+```sh
+./gradlew :app:assembleDev        # test build, app id app.roll.calculator.dev
+./gradlew :app:assembleRelease    # release build
+./gradlew :app:testDebugUnitTest  # unit tests
+```
+
+The unit tests (`app/src/test`) cover the order of operations, the sums that are refused, and how
+answers and typed sums are written on the display. They run on the computer, not a phone. The
+version code on line 1 of `version.txt` goes up with every release; the version name on line 2 is
+the one in the app's settings.
+
+## Permissions
+
+Calculator asks for no permissions and has no internet access.
+
+## License
+
+Apache License 2.0 (see `LICENSE`). Third-party parts are listed in `NOTICE`.

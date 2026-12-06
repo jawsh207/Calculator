@@ -1,0 +1,83 @@
+package app.roll.calculator.calc
+
+import java.math.BigDecimal
+import java.math.MathContext
+import kotlin.math.abs
+
+/** How many digits of an answer are shown. More than this never fits on a phone's display. */
+private const val DIGITS = 12
+
+/**
+ * How numbers are written on the display: whole answers with no ".0", decimals trimmed of
+ * trailing zeros, thousands grouped, and an exponent once a number is too long to read.
+ */
+object Numbers {
+
+    /** [value] as the display shows it, e.g. "14", "0.5", "1,234.5678" or "1.5E-7". */
+    fun format(value: Double): String {
+        if (!value.isFinite()) throw CalculationException(Problem.NoAnswer)
+        if (value == 0.0) return "0"
+        val size = abs(value)
+        if (size >= 1e12 || size < 1e-9) {
+            // Too long for the display in full, so it goes in exponent form.
+            return BigDecimal(value).round(MathContext(DIGITS - 2)).stripTrailingZeros().toString()
+                .replace("E+", "E")
+        }
+        // toPlainString rather than toString: BigDecimal says 1000 as "1E+3".
+        return BigDecimal(value).round(MathContext(DIGITS)).stripTrailingZeros().toPlainString()
+    }
+}
+
+/**
+ * [text] as the display draws it: the signs people expect (× ÷ −) in place of the ones the
+ * evaluator reads, √ for sqrt, and thousands separators in each number so a long sum stays
+ * readable. The typed text itself is left alone, so this only ever changes what is shown.
+ */
+fun pretty(text: String): String {
+    val drawn = text
+        .replace("sqrt", "√")
+        .replace('*', '×')
+        .replace('/', '÷')
+        .replace('-', '−')
+    return withGroups(drawn)
+}
+
+/** [text] with a comma every three digits of each whole number. */
+private fun withGroups(text: String): String {
+    val out = StringBuilder(text.length + text.length / 4)
+    var at = 0
+    while (at < text.length) {
+        if (text[at].isDigit()) {
+            val start = at
+            while (at < text.length && (text[at].isDigit() || text[at] == '.')) at++
+            // An exponent on the end (1.5E-7) is part of the number, but isn't grouped.
+            if (at < text.length && (text[at] == 'E' || text[at] == 'e')) {
+                val mark = at
+                at++
+                if (at < text.length && (text[at] == '+' || text[at] == '-')) at++
+                val digits = at
+                while (at < text.length && text[at].isDigit()) at++
+                if (at == digits) at = mark
+            }
+            out.append(grouped(text.substring(start, at)))
+        } else {
+            out.append(text[at])
+            at++
+        }
+    }
+    return out.toString()
+}
+
+/** One number, [number], with its whole part grouped: "12345.678" becomes "12,345.678". */
+private fun grouped(number: String): String {
+    val point = number.indexOf('.')
+    val whole = if (point < 0) number else number.substring(0, point)
+    if (whole.length <= 3) return number
+    val rest = if (point < 0) "" else number.substring(point)
+    val out = StringBuilder(whole.length + whole.length / 3 + rest.length)
+    for ((index, digit) in whole.withIndex()) {
+        if (index > 0 && (whole.length - index) % 3 == 0) out.append(',')
+        out.append(digit)
+    }
+    return out.toString() + rest
+}
