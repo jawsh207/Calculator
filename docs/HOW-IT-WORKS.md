@@ -5,14 +5,27 @@ programming knowledge needed. File paths are inside `app/src/main/java/app/roll/
 
 ## The big picture
 
-Calculator works everything out on the phone and nowhere else. It asks for no permissions, has no
-internet access (the build strips it even if a library asks), and keeps no history: close the app
-and the sum is gone.
+Calculator works everything out on the phone and nowhere else. It asks for no permissions and has
+no internet access (the build strips it even if a library asks).
 
-There is one screen. A display at the top shows the sum being typed and, underneath it, what that
-sum is worth. A keypad fills the rest, and the bottom bar switches between two keypads: **Basic**
-and **Scientific**. On a tablet, or a phone on its side, the display moves to the left and the
-keypad to the right, so the display has room for a long sum.
+There is one screen. A search bar and a settings button sit along the top, a display below them
+shows the sum being typed and what it's worth, and a keypad fills the rest. The bottom bar switches
+between three keypads: **Basic**, **Scientific** and **Programmer**. On a tablet, or a phone on its
+side, the display moves to the left and the keypad to the right, so the display has room for a long
+sum.
+
+## The search bar, and the history
+
+The bar along the top is the history. Touching it puts the sums already worked out on the screen in
+place of the pad; typing narrows that list to the ones the letters or digits turn up in, in the sum
+or in its answer. Tapping one puts it back on the pad that worked it out, in the tab it came from.
+The cross at the end of the bar empties it and puts the pad back, and so does choosing a tab.
+
+A hundred sums are kept, newest first, in the app's own preferences, so they're still there after
+the app is closed. The settings button beside the bar opens a sheet with one switch — whether sums
+are kept at all, which forgets the ones already kept when it's turned off — a button to clear them,
+and a line saying what the app is. Nothing leaves the phone, and nothing is kept unless the switch
+says so.
 
 ## The display
 
@@ -59,27 +72,51 @@ answer or the reason there isn't one, and the display turns that reason into a s
 | --- | --- |
 | Basic | `AC` `⌫` `%` `÷`, then the digits with `×` `−` `+`, then `0` `.` `=` |
 | Scientific | `sin` `cos` `tan` `ln` `log` `√` `^` `%` `(` `)` `π` above the same digits, operators and `0` `.` `=` |
+| Programmer | `HEX` `DEC` `OCT` `BIN` `AC` along the top, then `A`–`F`, `AND` `OR` `XOR` `NOT`, `<<` `>>`, brackets, and the digits with `=` |
 
 Keys that type more than one character type all of it at once: `sin` types `sin(` and `√` types
-`sqrt(`, which is why `⌫` takes the whole thing back in one press.
+`sqrt(`, which is why `⌫` takes the whole thing back in one press. On the programmer pad the same
+is true of `XOR` and the shifts.
+
+## The programmer pad
+
+The third pad works in whole numbers, 64 bits of them, and wraps round rather than refusing when a
+sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 0.
+
+- **Bases.** `HEX` `DEC` `OCT` `BIN` along the top row choose what the digits mean, and the one in
+  use is the solid key. Switching rewrites what's typed into the new base, so `FF+1` becomes
+  `255+1` when you move from hex to decimal. A key whose digit the chosen base doesn't have — `A` in
+  decimal, `8` in binary — does nothing.
+- **The four bases at once.** The display shows the answer in hex, decimal, octal and binary
+  together, with the base being typed in picked out.
+- **Bitwise keys.** `AND`, `OR`, `XOR` and `NOT` work on the bits of the number, and `<<` and `>>`
+  move them left and right. They bind the way C binds them: `<<` and `>>` first, then `AND`, then
+  `XOR`, then `OR`, all looser than `+` and `−`. So `1+2&3` is 3, because the `AND` happens first.
 
 ## Screens
 
 | Screen | What it's for | File |
 | --- | --- | --- |
 | Calculator | The display, the keypad, the DEG/RAD chip and the bottom bar | `ui/CalculatorApp.kt`, `ui/Display.kt`, `ui/Keypad.kt` |
+| Programmer | The display with its four-base card, and the same keypad in its programmer form | `ui/ProgrammerDisplay.kt`, `ui/Keypad.kt` |
+| History | The list the search bar shows, and the sums it holds | `ui/HistoryList.kt`, `ui/History.kt` |
+| Settings | The sheet behind the settings button | `ui/Settings.kt` |
 
 ## Jobs
 
 | Job | File |
 | --- | --- |
 | Reading a typed sum and working it out in the right order | `calc/Evaluator.kt` |
+| The programmer's whole-number arithmetic, its bases and its bitwise operators | `calc/Programmer.kt` |
 | Writing an answer out, and drawing a typed sum for the display | `calc/Numbers.kt` |
-| What the keys are, and the two keypads' layouts | `ui/KeypadLayouts.kt` |
+| What the keys are, and the three keypads' layouts | `ui/KeypadLayouts.kt` |
 | What has been typed, the live answer, Delete and Clear, and keeping the sum across rotation | `ui/CalculatorState.kt` |
-| Drawing the display and choosing the sentence for a refused sum | `ui/Display.kt` |
+| The same, for the programmer pad, plus the base being typed in | `ui/ProgrammerState.kt` |
+| Drawing the display and choosing the sentence for a refused sum | `ui/Display.kt`, `ui/ProgrammerDisplay.kt` |
 | Drawing the keys and their colours | `ui/Keypad.kt` |
-| The two-pane wide layout and the bottom bar | `ui/CalculatorApp.kt` |
+| The search bar, the settings button, the two-pane wide layout and the bottom bar | `ui/CalculatorApp.kt`, `ui/SearchPill.kt` |
+| Keeping sums so the search bar can find them, and drawing that list | `ui/History.kt`, `ui/HistoryList.kt` |
+| The settings sheet: keeping history on or off, and clearing it | `ui/Settings.kt` |
 | Wallpaper colours, the typeface and the Material 3 Expressive theme | `ui/theme/Theme.kt` |
 | Every word the app shows | `res/values/strings.xml` |
 | The app's name and its version code and name | `res/values/strings.xml`, `version.txt` |

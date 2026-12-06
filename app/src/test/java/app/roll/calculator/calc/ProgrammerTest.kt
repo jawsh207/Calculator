@@ -1,0 +1,93 @@
+package app.roll.calculator.calc
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+/** The programmer pad's arithmetic: its order of operations, its bases, and what it refuses. */
+class ProgrammerTest {
+
+    @Test
+    fun `the everyday order of operations holds`() {
+        assertEquals(7L, Programmer.evaluate("1+2*3", Base.Dec))
+        assertEquals(9L, Programmer.evaluate("(1+2)*3", Base.Dec))
+        assertEquals(-5L, Programmer.evaluate("2-3-4", Base.Dec))
+        assertEquals(3L, Programmer.evaluate("7/2", Base.Dec))
+    }
+
+    @Test
+    fun `bitwise operators bind the way C binds them`() {
+        assertEquals(3L, Programmer.evaluate("1+2&3", Base.Dec))
+        assertEquals(3L, Programmer.evaluate("1|2&3", Base.Dec))
+        assertEquals(4L, Programmer.evaluate("1<<2&5", Base.Dec))
+        assertEquals(16L, Programmer.evaluate("1<<4", Base.Dec))
+        assertEquals(16L, Programmer.evaluate("256>>4", Base.Dec))
+        assertEquals(6L, Programmer.evaluate("12 xor 10", Base.Dec))
+        assertEquals(-1L, Programmer.evaluate("~0", Base.Dec))
+        assertEquals(3L, Programmer.evaluate("1|1<<1", Base.Dec))
+    }
+
+    @Test
+    fun `numbers are read in the base being typed`() {
+        assertEquals(255L, Programmer.evaluate("FF", Base.Hex))
+        assertEquals(256L, Programmer.evaluate("FF+1", Base.Hex))
+        assertEquals(511L, Programmer.evaluate("777", Base.Oct))
+        assertEquals(10L, Programmer.evaluate("1010", Base.Bin))
+        assertEquals(15L, Programmer.evaluate("f", Base.Hex))
+    }
+
+    @Test
+    fun `answers are written in the base asked for`() {
+        assertEquals("FF", Programmer.format(255, Base.Hex))
+        assertEquals("377", Programmer.format(255, Base.Oct))
+        assertEquals("1010", Programmer.format(10, Base.Bin))
+        assertEquals("-1", Programmer.format(-1, Base.Hex))
+        assertEquals("0", Programmer.format(0, Base.Bin))
+    }
+
+    @Test
+    fun `switching base rewrites the numbers and leaves the operators alone`() {
+        assertEquals("255+1", Programmer.rebase("FF+1", Base.Hex, Base.Dec))
+        assertEquals("FF+1", Programmer.rebase("255+1", Base.Dec, Base.Hex))
+        assertEquals("2<<1", Programmer.rebase("10<<1", Base.Bin, Base.Dec))
+        assertEquals("12 xor 10", Programmer.rebase("12 xor 10", Base.Dec, Base.Dec))
+    }
+
+    @Test
+    fun `sixty four bits wrap round rather than refusing`() {
+        assertEquals(-1L, Programmer.evaluate("FFFFFFFFFFFFFFFF", Base.Hex))
+        assertEquals(0L, Programmer.evaluate("FFFFFFFFFFFFFFFF+1", Base.Hex))
+    }
+
+    @Test
+    fun `sums that can't be worked out say why`() {
+        assertEquals(
+            Problem.NothingTyped,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("", Base.Dec) }.problem,
+        )
+        assertEquals(
+            Problem.Unfinished,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("2+", Base.Dec) }.problem,
+        )
+        assertEquals(
+            Problem.LeftOver,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("2)", Base.Dec) }.problem,
+        )
+        assertEquals(
+            Problem.BracketOpen,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("(2+3", Base.Dec) }.problem,
+        )
+        assertEquals(
+            Problem.DivideByZero,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("1/0", Base.Dec) }.problem,
+        )
+        assertEquals(
+            Problem.UnknownFunction,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("sin(3)", Base.Dec) }.problem,
+        )
+        assertEquals(
+            Problem.UnknownSymbol,
+            assertThrows(CalculationException::class.java) { Programmer.evaluate("2$3", Base.Dec) }.problem,
+        )
+    }
+}

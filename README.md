@@ -2,8 +2,9 @@
 
 A calculator app for Android 16 and up, built with Jetpack Compose and Material 3 Expressive,
 laid out like the calculator apps people already know: a display with the sum being typed and its
-answer underneath, and a keypad that switches between a basic and a scientific one from the bottom
-bar. On a tablet, or a phone on its side, the display and the keypad sit side by side instead. It
+answer underneath, and a keypad that switches between a basic, a scientific and a programmer one
+from the bottom bar. A search bar at the top doubles as the history, with a settings button beside
+it. On a tablet, or a phone on its side, the display and the keypad sit side by side instead. It
 takes its colours from the wallpaper, as Gallery, Siphon, Contacts and Dialtone do.
 
 Every sum is worked out in the order arithmetic expects rather than left to right as it was typed:
@@ -18,9 +19,18 @@ Everything stays on the phone. Calculator has no account, no cloud and no intern
 | --- | --- |
 | **Basic** | digits, `.`, `+` `−` `×` `÷`, `%`, `AC`, `⌫` and `=`. |
 | **Scientific** | everything in Basic, with `sin` `cos` `tan` `ln` `log` `√` `^` `π` `(` `)` in the rows above it. |
+| **Programmer** | whole numbers in `HEX` `DEC` `OCT` `BIN`, with `A`–`F`, `AND` `OR` `XOR` `NOT` `<<` `>>` and the four bases along the top row. |
 
-Both keep the digits, the operators and `0` `.` `=` at the bottom, so switching pads doesn't move
-the keys a thumb already knows.
+Basic and Scientific keep the digits, the operators and `0` `.` `=` at the bottom, so switching
+pads doesn't move the keys a thumb already knows.
+
+## History
+
+The search bar at the top is the history. Touch it and the sums you've worked out take the screen;
+type and it shows only the ones that match; tap one and it goes back on the pad that worked it out.
+A hundred sums are kept on the phone, so they're still there when the app is opened again. The
+settings button beside the bar opens a sheet that turns keeping them off (which forgets the ones
+already kept) or clears them.
 
 ## Features
 
@@ -34,6 +44,11 @@ the keys a thumb already knows.
 - **Number beside a bracket multiplies:** `2(3+4)` is 14, `2π` is 6.283…, `3sin(30)` is 1.5.
 - **Percent:** `%` takes a hundredth, so `200×10%` is 20.
 - **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum.
+- **Programmer sums:** whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, in the base
+you're typing. The order is the one C uses, so `1+2&3` is 3, and switching base rewrites the sum
+into it rather than emptying the display.
+- **Every base at once:** the programmer display shows the answer in hex, decimal, octal and binary
+at the same time.
 - **Delete:** takes back a whole function name at a time, so `sin(` goes in one press.
 - **Mistakes explained:** dividing by zero, the root of a negative number, logarithms of zero and
   unclosed brackets each say why, instead of leaving the display blank.
@@ -54,9 +69,8 @@ To build locally (JDK 21 and the Android SDK required):
 ```
 
 The unit tests (`app/src/test`) cover the order of operations, the sums that are refused, and how
-answers and typed sums are written on the display. They run on the computer, not a phone. The
-version code on line 1 of `version.txt` goes up with every release; the version name on line 2 is
-the one in the app's settings.
+answers and typed sums are written on the display. They run on the computer, not a phone. The version code on line 1 of `version.txt` goes up with every release; the version name on line 2 is
+the one the release is tagged with.
 
 ### Continuous integration
 

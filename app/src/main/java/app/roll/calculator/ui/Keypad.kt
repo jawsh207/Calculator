@@ -21,14 +21,22 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.roll.calculator.R
+import app.roll.calculator.calc.Base
 
 /**
  * The keypad for [layout], filling [modifier]: one [Row] per row of keys, every key sharing its
  * row's height and taking as many columns as its [CalcKey.span] asks for. Rows share the height
- * evenly, so the pad fits whatever room the display leaves it.
+ * evenly, so the pad fits whatever room the display leaves it. [activeBase] is the base the
+ * programmer pad is typing in, so its four base keys can show which one is chosen; the other pads
+ * pass null.
  */
 @Composable
-fun Keypad(layout: Layout, state: CalculatorState, modifier: Modifier = Modifier) {
+fun Keypad(
+    layout: Layout,
+    activeBase: Base?,
+    onPress: (CalcKey) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val rows = remember(layout) { keypadRows(layout) }
     Column(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -42,7 +50,8 @@ fun Keypad(layout: Layout, state: CalculatorState, modifier: Modifier = Modifier
                 for (key in row) {
                     KeyButton(
                         key = key,
-                        onClick = { state.press(key) },
+                        chosen = key.base != null && key.base == activeBase,
+                        onClick = { onPress(key) },
                         modifier = Modifier.weight(key.span.toFloat()).fillMaxHeight(),
                     )
                 }
@@ -54,13 +63,15 @@ fun Keypad(layout: Layout, state: CalculatorState, modifier: Modifier = Modifier
 /**
  * One key. Its colour says what it does, from the wallpaper's own palette: the digits are a
  * bright surface, the operators a primary container, the functions a secondary one, "=" the
- * primary colour, and Clear the error container so it reads as the one that undoes things.
+ * primary colour, and Clear the error container so it reads as the one that undoes things. A base
+ * key on the programmer pad goes solid in the primary colour while that base is the chosen one.
  */
 @Composable
-private fun KeyButton(key: CalcKey, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun KeyButton(key: CalcKey, chosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val container = when (key.kind) {
         KeyKind.Equals -> colors.primary
+        KeyKind.Base -> if (chosen) colors.primary else colors.tertiaryContainer
         KeyKind.Operator -> colors.primaryContainer
         KeyKind.Function -> colors.secondaryContainer
         KeyKind.Clear -> colors.errorContainer
@@ -69,6 +80,7 @@ private fun KeyButton(key: CalcKey, onClick: () -> Unit, modifier: Modifier = Mo
     }
     val content = when (key.kind) {
         KeyKind.Equals -> colors.onPrimary
+        KeyKind.Base -> if (chosen) colors.onPrimary else colors.onTertiaryContainer
         KeyKind.Operator -> colors.onPrimaryContainer
         KeyKind.Function -> colors.onSecondaryContainer
         KeyKind.Clear -> colors.onErrorContainer
@@ -79,6 +91,7 @@ private fun KeyButton(key: CalcKey, onClick: () -> Unit, modifier: Modifier = Mo
     val spoken = when (key.kind) {
         KeyKind.Clear -> stringResource(R.string.key_clear)
         KeyKind.Delete -> stringResource(R.string.key_delete)
+        KeyKind.Base -> stringResource(R.string.key_base, key.label)
         else -> key.label
     }
     Surface(

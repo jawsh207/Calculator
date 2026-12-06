@@ -37,6 +37,9 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     var angles by mutableStateOf(angles)
         private set
 
+    /** Where finished sums go; set by the screen, so this class needs no storage of its own. */
+    var keeper: SumKeeper? = null
+
     /** True just after "=", so a digit starts a new sum and an operator carries this answer on. */
     private var answered by mutableStateOf(false)
 
@@ -64,6 +67,13 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
         answered = false
     }
 
+    /** Puts a sum from the history back on the display, as it was left. */
+    fun load(sum: String) {
+        clear()
+        expression = sum
+        preview()
+    }
+
     /** Takes back the last key, a whole function name at a time. */
     private fun delete() {
         if (answered) {
@@ -86,6 +96,7 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             result = Numbers.format(Evaluator.evaluate(expression, angles))
             problem = null
             answered = true
+            keeper?.keep(expression, result)
         } catch (refused: CalculationException) {
             problem = refused.problem
         }
