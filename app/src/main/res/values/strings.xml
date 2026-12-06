@@ -38,7 +38,7 @@
     <string name="problem_divide_by_zero">You can\'t divide by zero.</string>
     <string name="problem_log_needs_positive">log and ln need a number above zero.</string>
     <string name="problem_root_needs_positive">√ needs a number of zero or more.</string>
-    <string name="problem_tan_undefined">tan has no answer at 90°.</string>
+    <string name="problem_tan_undefined">tan has no answer at a right angle.</string>
     <string name="problem_no_answer">That has no answer.</string>
     <string name="problem_unknown_function">That function isn\'t on this calculator.</string>
     <string name="problem_unknown_symbol">That symbol can\'t be used here.</string>

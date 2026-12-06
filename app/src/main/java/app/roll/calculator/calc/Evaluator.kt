@@ -7,6 +7,7 @@ import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -39,7 +40,7 @@ enum class Problem {
     LogNeedsPositive,
     RootNeedsPositive,
 
-    /** tan is asked for at 90° (or 90° plus a half turn), where it has no answer. */
+    /** tan is asked for at a right angle (90°, or a quarter turn, plus each half turn). */
     TanUndefined,
 
     /** The answer isn't a number at all, like 9^9999 going past what a Double holds. */
@@ -297,11 +298,10 @@ object Evaluator {
                 "sin" -> limited(sin(radians(argument)))
                 "cos" -> limited(cos(radians(argument)))
                 "tan" -> {
-                    // tan runs off to infinity at 90° plus each half turn; there's no answer to
-                    // give, rather than a huge one.
-                    if (abs(abs(argument % 180.0) - 90.0) < 1e-9) {
-                        throw CalculationException(Problem.TanUndefined)
-                    }
+                    // tan runs off to infinity at a right angle plus each half turn; there's no
+                    // answer to give, rather than a huge one. Which angle that is depends on the
+                    // unit it was typed in.
+                    if (rightAngle(argument)) throw CalculationException(Problem.TanUndefined)
                     limited(tan(radians(argument)))
                 }
                 "ln" -> if (argument <= 0) {
@@ -326,6 +326,20 @@ object Evaluator {
         /** [angle] in radians, which is what the maths functions want. */
         private fun radians(angle: Double): Double =
             if (angles == AngleUnit.Degrees) Math.toRadians(angle) else angle
+
+        /**
+         * True when [angle], read in the unit being used, is a right angle plus a whole number of
+         * half turns, which is exactly where tan has no answer.
+         */
+        private fun rightAngle(angle: Double): Boolean =
+            if (angles == AngleUnit.Degrees) {
+                abs(abs(angle % 180.0) - 90.0) < 1e-9
+            } else {
+                // In radians the right angles sit half a turn apart too: π/2, 3π/2, and back
+                // through -π/2, so a whole number of half turns after π/2 is where they are.
+                val halfTurns = angle / PI - 0.5
+                abs(halfTurns - round(halfTurns)) < 1e-12
+            }
 
         /** [value] if it's a number the display can write, otherwise why it isn't. */
         private fun limited(value: Double): Double {

@@ -11,6 +11,7 @@ What changed in each release, newest first. Each section becomes that release's 
 - A third pad, Programmer: whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, the hex digits `A`–`F`, and `HEX` `DEC` `OCT` `BIN` keys along the top row. The display shows the answer in all four bases at once, and the base being typed in is picked out.
 - Switching base rewrites the sum into it instead of emptying the display, and the order of operations is the one C uses, so `1+2&3` is 3.
 - `AC` and `⌫` are read out as "Clear all" and "Delete", and the base keys as what they switch to.
+- The right angle `tan` has no answer at follows the angle unit: in radians it is π/2 rather than 90°, so `tan(90)` in radians is worked out and `tan(π/2)` is refused.
 
 ## 0.1.0
 

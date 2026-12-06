@@ -41,7 +41,7 @@ Two lines and a bottom line:
 - **The answer**, in the largest type that fits: worked out again after every key, so it's always
   what the sum is worth at that moment, not only after `=`.
 - **A sentence**, when the sum can't be worked out: dividing by zero, the root of a negative
-  number, logarithms of zero, `tan` at 90°, a bracket left open. While a sum is merely half-typed
+  number, logarithms of zero, `tan` at a right angle, a bracket left open. While a sum is merely half-typed
   (`2+`), no sentence appears, because that isn't a mistake.
 
 After `=`, pressing an operator carries the answer on into a new sum; pressing a digit starts a
@@ -66,7 +66,8 @@ Two more rules worth knowing:
 
 `sin`, `cos` and `tan` read their angle in degrees unless the DEG/RAD chip on the scientific
 keypad says otherwise; the answer changes with it, so the sum is worked out again when it's
-switched.
+switched. The right angle `tan` can't answer at follows the unit too: 90° in degrees, π/2 in
+radians, and every half turn after either.
 
 The arithmetic itself (`calc/Evaluator.kt`) knows no Android and no words: it hands back the
 answer or the reason there isn't one, and the display turns that reason into a sentence.

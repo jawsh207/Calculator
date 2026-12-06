@@ -43,7 +43,8 @@ screen before it.
   sum is worth as it's typed, not only after `=`.
 - **Functions:** `sin`, `cos`, `tan`, `ln`, `log`, `√` and powers, plus the constants `π` and `e`.
 - **Angles:** the scientific keypad shows a DEG/RAD chip; trigonometry keys change answer with it,
-  and `tan` at 90° says it has no answer instead of returning a huge number.
+  and `tan` at a right angle — 90°, or π/2 in radians — says it has no answer instead of returning
+  a huge number.
 - **Number beside a bracket multiplies:** `2(3+4)` is 14, `2π` is 6.283…, `3sin(30)` is 1.5.
 - **Percent:** `%` takes a hundredth, so `200×10%` is 20.
 - **Swiping between pads:** the pads sit side by side, so a sideways swipe across the display and
