@@ -22,7 +22,9 @@ Everything stays on the phone. Calculator has no account, no cloud and no intern
 | **Programmer** | whole numbers in `HEX` `DEC` `OCT` `BIN`, with `A`–`F`, `AND` `OR` `XOR` `NOT` `<<` `>>` and the four bases along the top row. |
 
 Basic and Scientific keep the digits, the operators and `0` `.` `=` at the bottom, so switching
-pads doesn't move the keys a thumb already knows.
+pads doesn't move the keys a thumb already knows. Swiping sideways across the display and the keys
+changes pad just as the bottom bar does: left for the next one along, right for the one before, and
+the last pad wraps round to the first.
 
 ## History
 
@@ -44,6 +46,8 @@ screen before it.
   and `tan` at 90° says it has no answer instead of returning a huge number.
 - **Number beside a bracket multiplies:** `2(3+4)` is 14, `2π` is 6.283…, `3sin(30)` is 1.5.
 - **Percent:** `%` takes a hundredth, so `200×10%` is 20.
+- **Swiping between pads:** a sideways swipe across the display and the keys moves to the pad on
+  that side, so the bottom bar isn't the only way to change it.
 - **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum.
 - **Programmer sums:** whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, in the base
 you're typing. The order is the one C uses, so `1+2&3` is 3, and switching base rewrites the sum

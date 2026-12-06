@@ -10,9 +10,11 @@ no internet access (the build strips it even if a library asks).
 
 There is one screen. A search bar, with the settings button inside it, sits along the top, a display below it
 shows the sum being typed and what it's worth, and a keypad fills the rest. The bottom bar switches
-between three keypads: **Basic**, **Scientific** and **Programmer**. On a tablet, or a phone on its
-side, the display moves to the left and the keypad to the right, so the display has room for a long
-sum.
+between three keypads: **Basic**, **Scientific** and **Programmer**. Swiping sideways across the
+display and the keys changes pad too — left for the next one along, right for the one before, with
+the last pad wrapping round to the first — and a press on a key that wanders a little still counts
+as a press, not a swipe. On a tablet, or a phone on its side, the display moves to the left and the
+keypad to the right, so the display has room for a long sum.
 
 ## The search bar, and the history
 
@@ -99,7 +101,7 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 
 | Screen | What it's for | File |
 | --- | --- | --- |
-| Calculator | The display, the keypad, the DEG/RAD chip and the bottom bar | `ui/CalculatorApp.kt`, `ui/Display.kt`, `ui/Keypad.kt` |
+| Calculator | The display, the keypad, the DEG/RAD chip, the swipe between pads and the bottom bar | `ui/CalculatorApp.kt`, `ui/Display.kt`, `ui/Keypad.kt` |
 | Programmer | The display with its four-base card, and the same keypad in its programmer form | `ui/ProgrammerDisplay.kt`, `ui/Keypad.kt` |
 | History | The list the search bar shows, and the sums it holds | `ui/HistoryList.kt`, `ui/History.kt` |
 | Settings | The sheet behind the settings button | `ui/Settings.kt` |
