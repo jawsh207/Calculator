@@ -20,8 +20,15 @@ object Numbers {
         val size = abs(value)
         if (size >= 1e12 || size < 1e-9) {
             // Too long for the display in full, so it goes in exponent form.
-            return BigDecimal(value).round(MathContext(DIGITS - 2)).stripTrailingZeros().toString()
+            val rounded = BigDecimal(value).round(MathContext(DIGITS - 2)).stripTrailingZeros().toString()
                 .replace("E+", "E")
+            // Rounding an answer at the very top of what a Double holds can tip it over into
+            // infinity, which isn't a number the display can show. The unrounded answer is a
+            // shade longer, but it still reads back.
+            if (rounded.toDoubleOrNull()?.isFinite() == false) {
+                return BigDecimal(value).stripTrailingZeros().toString().replace("E+", "E")
+            }
+            return rounded
         }
         // toPlainString rather than toString: BigDecimal says 1000 as "1E+3".
         return BigDecimal(value).round(MathContext(DIGITS)).stripTrailingZeros().toPlainString()

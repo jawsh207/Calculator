@@ -75,17 +75,20 @@ class ProgrammerCorrectnessTest {
     fun `the operators bind in the order C binds them`() {
         // Each expected value is written with brackets saying which pairing is meant, and worked
         // out with the machine's own operators rather than by reading the sum.
-        assertEquals(1 + 2 * 3L, value("1+2*3"))
-        assertEquals((2 * 3) and 4L, value("2*3&4"))
-        assertEquals(5 or (1 and 3L), value("5|1&3"))
-        assertEquals((1 shl 2) + 1L, value("1<<2+1"))
-        assertEquals((16 shr 1) * 2L, value("16>>1*2"))
-        assertEquals(7 xor (3 and 1L), value("7 xor 3&1"))
-        assertEquals((1 + 2) or 4L, value("1+2|4"))
+        assertEquals(1L + 2 * 3L, value("1+2*3"))
+        assertEquals(2L * 3 and 4L, value("2*3&4"))
+        assertEquals(5L or (1L and 3L), value("5|1&3"))
+        // In C, and here, + binds tighter than a shift: 1<<2+1 is 1<<3, which is 8.
+        assertEquals(1L shl (2 + 1), value("1<<2+1"))
+        assertEquals((1L + 2) shl 3, value("1+2<<3"))
+        // The multiplication is done first, so 16>>1*2 is 16>>2, which is 4.
+        assertEquals(16L shr (1 * 2), value("16>>1*2"))
+        assertEquals(7L xor (3L and 1L), value("7 xor 3&1"))
+        assertEquals((1L + 2) or 4L, value("1+2|4"))
         assertEquals(0L, value("~-1"))
-        assertEquals(0xFF and 0x0F or 0xF0L, value("FF&0F|F0", Base.Hex))
-        assertEquals(-2L, value("-1<<1"))
-        assertEquals(-1L, value("-1>>1"))
+        assertEquals(0xFFL and 0x0FL or 0xF0L, value("FF&0F|F0", Base.Hex))
+        assertEquals(-1L shl 1, value("-1<<1"))
+        assertEquals(-1L shr 1, value("-1>>1"))
     }
 
     @Test
