@@ -129,6 +129,7 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 ## Tests
 
 The rules that don't need a phone — the order of operations, the sums that are refused, how
-answers are written and how a typed sum is drawn — have tests in `app/src/test/`. They run before
-every build, and `scripts/check-docs.py` checks that everything in the code is described in plain
-words.
+answers are written and how a typed sum is drawn — have tests in `app/src/test/`, along with the
+pads themselves: each pad's grid, the keys it holds, and the sums a thumb can type on it, key by
+key. They run before every build, and `scripts/check-docs.py` checks that everything in the code
+is described in plain words.

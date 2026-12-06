@@ -104,10 +104,12 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
 
     /** Puts [typed] on the end of the sum, tidying the everyday slips as it goes. */
     private fun insert(typed: String) {
-        // An operator right after "=" carries the answer on; anything else starts afresh.
+        // An operator right after "=" carries the answer on; anything else starts afresh. The
+        // answer is written with thousands separators for the display, so the commas come back
+        // off it here: a typed sum can't hold one, and the evaluator would refuse it.
         if (answered) {
             val carriesOn = typed.length == 1 && typed[0] in "+-*/^)%"
-            expression = if (carriesOn && problem == null) result else ""
+            expression = if (carriesOn && problem == null) result.replace(",", "") else ""
             problem = null
             answered = false
         }

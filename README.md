@@ -74,8 +74,10 @@ To build locally (JDK 21 and the Android SDK required):
 ./gradlew :app:testDebugUnitTest  # unit tests
 ```
 
-The unit tests (`app/src/test`) cover the order of operations, the sums that are refused, and how
-answers and typed sums are written on the display. They run on the computer, not a phone. The version code on line 1 of `version.txt` goes up with every release; the version name on line 2 is
+The unit tests (`app/src/test`) cover the order of operations, the sums that are refused, how
+answers and typed sums are written on the display, and each of the three pads key by key: every
+key is found by the label it shows, pressed in order, and the display read back. They run on the
+computer, not a phone. The version code on line 1 of `version.txt` goes up with every release; the version name on line 2 is
 the one the release is tagged with.
 
 ### Continuous integration
