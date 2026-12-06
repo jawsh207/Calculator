@@ -1,7 +1,6 @@
 package app.roll.calculator.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Code
@@ -28,6 +29,7 @@ import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -46,12 +47,15 @@ import app.roll.calculator.R
 
 /**
  * The whole app: the search bar, with the settings button inside it, at the top; the display above
- * the keypad; and the bottom bar, as in Gallery and Siphon. The bottom bar switches between three
- * pads — basic, scientific and programmer — and so does a sideways swipe across the display and the
- * keys. The search bar is the history: touching it puts the history on screen in place of the pad,
- * and typing narrows it. Going back while the history is up closes it and returns to the pad that
- * was there before. On a tablet, or a phone on its side, there is room for the display and the
- * keypad side by side instead of one above the other.
+ * the keypad; and the bottom bar, as in Gallery and Siphon. The three pads — basic, scientific and
+ * programmer — sit side by side as pages, so they can be swiped between or chosen from the bottom
+ * bar, as the tabs are in Notes and Contacts: the display and the keys slide with the finger, the
+ * bar follows it, and the first and last pads stop rather than wrap round.
+ *
+ * The search bar is the history: touching it puts the history on screen in place of the pager, and
+ * typing narrows it. Going back while the history is up closes it and returns to the pad that was
+ * there before. On a tablet, or a phone on its side, there is room for the display and the keypad
+ * side by side instead of one above the other.
  *
  * The chosen pad, both sums and the search are kept with [rememberSaveable], so turning the phone
  * neither loses the sum nor moves the pad.
@@ -71,6 +75,11 @@ fun CalculatorApp() {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
+    val pads = Layout.entries
+    val pager = rememberPagerState(initialPage = layout.ordinal) { pads.size }
+    // targetPage, not currentPage, so the bar shows where a swipe is heading as soon as it's let go.
+    val shown = pads[pager.targetPage]
+
     // Each pad hands its finished sums to the history, tagged with the pad that worked them out,
     // so a sum from the history opens on the pad that made it.
     SideEffect {
@@ -79,6 +88,14 @@ fun CalculatorApp() {
     }
 
     val browsing = searching || query.isNotEmpty()
+
+    // A swipe that settles on a pad is choosing it, so the bottom bar follows the swipe.
+    LaunchedEffect(pager.settledPage) { layout = pads[pager.settledPage] }
+    // A tab tapped, or a sum recalled from the history, slides the pad over to it. The pager is
+    // only on screen while the history is away, so the slide waits until then.
+    LaunchedEffect(layout, browsing) {
+        if (!browsing && pager.targetPage != layout.ordinal) pager.animateScrollToPage(layout.ordinal)
+    }
 
     // The history takes the place of the pad, so going back from it is going back to the pad that
     // was on screen before, rather than leaving the app.
@@ -118,8 +135,8 @@ fun CalculatorApp() {
                 ShortNavigationBar(
                     windowInsets = ShortNavigationBarDefaults.windowInsets.union(WindowInsets.ime),
                 ) {
-                    for (entry in Layout.entries) {
-                        val chosen = layout == entry && !browsing
+                    for (entry in pads) {
+                        val chosen = entry == shown && !browsing
                         ShortNavigationBarItem(
                             selected = chosen,
                             onClick = {
@@ -140,41 +157,44 @@ fun CalculatorApp() {
                     entries = history.entries,
                     query = query,
                     onPick = { memory ->
-                        layout = Layout.entries.firstOrNull { it.name == memory.layout } ?: Layout.Basic
-                        if (layout == Layout.Programmer) programmer.load(memory.sum) else state.load(memory.sum)
+                        val entry = pads.firstOrNull { it.name == memory.layout } ?: Layout.Basic
+                        layout = entry
+                        if (entry == Layout.Programmer) programmer.load(memory.sum) else state.load(memory.sum)
                         query = ""
                         searching = false
                     },
                     modifier = content,
                 )
             } else {
-                // A sideways swipe across the display and the keys is the bottom bar's job done with
-                // the thumb: it moves to the pad on that side.
-                val swipeable = content.swipePads { step -> layout = layout.beside(step) }
-                val display: @Composable (Modifier) -> Unit = { area ->
-                    if (layout == Layout.Programmer) {
-                        ProgrammerDisplay(programmer, area)
+                // The pads side by side, one to a page: swiping left brings the next one in, and
+                // the ends stop where they are.
+                HorizontalPager(state = pager, modifier = content, key = { pads[it] }) { page ->
+                    val padLayout = pads[page]
+                    val display: @Composable (Modifier) -> Unit = { area ->
+                        if (padLayout == Layout.Programmer) {
+                            ProgrammerDisplay(programmer, area)
+                        } else {
+                            Display(state, padLayout == Layout.Scientific, area)
+                        }
+                    }
+                    val pad: @Composable (Modifier) -> Unit = { area ->
+                        if (padLayout == Layout.Programmer) {
+                            Keypad(Layout.Programmer, programmer.base, programmer::press, area)
+                        } else {
+                            Keypad(padLayout, null, state::press, area)
+                        }
+                    }
+                    if (twoPanes) {
+                        Row(Modifier.fillMaxSize()) {
+                            display(Modifier.weight(1f).fillMaxHeight())
+                            pad(Modifier.weight(1f).fillMaxHeight())
+                        }
                     } else {
-                        Display(state, layout == Layout.Scientific, area)
-                    }
-                }
-                val pad: @Composable (Modifier) -> Unit = { area ->
-                    if (layout == Layout.Programmer) {
-                        Keypad(Layout.Programmer, programmer.base, programmer::press, area)
-                    } else {
-                        Keypad(layout, null, state::press, area)
-                    }
-                }
-                if (twoPanes) {
-                    Row(swipeable) {
-                        display(Modifier.weight(1f).fillMaxHeight())
-                        pad(Modifier.weight(1f).fillMaxHeight())
-                    }
-                } else {
-                    Column(swipeable) {
-                        display(Modifier.weight(1f).fillMaxWidth())
-                        // The pad gets the larger share, since that's what the thumb works in.
-                        pad(Modifier.weight(1.5f).fillMaxWidth())
+                        Column(Modifier.fillMaxSize()) {
+                            display(Modifier.weight(1f).fillMaxWidth())
+                            // The pad gets the larger share, since that's what the thumb works in.
+                            pad(Modifier.weight(1.5f).fillMaxWidth())
+                        }
                     }
                 }
             }
@@ -183,38 +203,6 @@ fun CalculatorApp() {
 
     if (settingsOpen) SettingsSheet(history, onClose = { settingsOpen = false })
 }
-
-/**
- * The keypad [step] places along from [this] one, wrapping round at either end, so a swipe left from
- * the last pad reaches the first.
- */
-private fun Layout.beside(step: Int): Layout {
-    val pads = Layout.entries
-    return pads[(ordinal + step).mod(pads.size)]
-}
-
-/**
- * Reads a sideways swipe across the keys, reporting how many keypads along it went: 1 for a swipe to
- * the left, −1 for one to the right. Only a swipe longer than [SwipeDistance] counts, so a press on a
- * key that wanders a little stays a press.
- */
-private fun Modifier.swipePads(onSwipe: (Int) -> Unit): Modifier = pointerInput(Unit) {
-    var travelled = 0f
-    detectHorizontalDragGestures(
-        onDragStart = { travelled = 0f },
-        onDragCancel = { travelled = 0f },
-        onDragEnd = {
-            if (travelled <= -SwipeDistance.toPx()) {
-                onSwipe(1)
-            } else if (travelled >= SwipeDistance.toPx()) {
-                onSwipe(-1)
-            }
-        },
-    ) { _, drag -> travelled += drag }
-}
-
-/** How far a finger has to travel sideways before it counts as a swipe rather than a press. */
-private val SwipeDistance = 64.dp
 
 /** The icon for [this] keypad: filled when it's the one on screen, outlined otherwise. */
 private fun Layout.icon(chosen: Boolean): ImageVector = when (this) {
