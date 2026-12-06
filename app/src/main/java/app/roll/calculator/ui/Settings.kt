@@ -43,7 +43,7 @@ fun SettingsSheet(history: HistoryStore, onClose: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = history.keep, onCheckedChange = history::setKeep)
+                Switch(checked = history.keep, onCheckedChange = history::keepSums)
             }
             TextButton(onClick = history::clear, enabled = history.entries.isNotEmpty()) {
                 Text(stringResource(R.string.settings_clear_history))

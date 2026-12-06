@@ -48,7 +48,7 @@ class HistoryStore(context: Context) {
      * Turns keeping on or off. Turning it off forgets what is already kept rather than leaving old
      * sums behind, which is what turning it off is asking for.
      */
-    fun setKeep(value: Boolean) {
+    fun keepSums(value: Boolean) {
         keep = value
         prefs.edit().putBoolean(KEEP, value).apply()
         if (!value) clear()
