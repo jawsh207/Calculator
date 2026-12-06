@@ -42,7 +42,8 @@ class ProgrammerStateTest {
     fun `binary and octal keep to their own digits`() {
         val binary = Pad().tap("BIN", "2", "1", "0", "1")
         assertEquals("101", binary.state.expression)
-        assertEquals("5", binary.state.result)
+        // The readout is written in the base being typed in.
+        assertEquals("101", binary.state.result)
         assertEquals(5L, binary.state.value)
 
         val octal = Pad().tap("OCT", "8", "7", "7")

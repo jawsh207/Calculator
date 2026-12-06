@@ -11,7 +11,6 @@ What changed in each release, newest first. Each section becomes that release's 
 - A third pad, Programmer: whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, the hex digits `A`–`F`, and `HEX` `DEC` `OCT` `BIN` keys along the top row. The display shows the answer in all four bases at once, and the base being typed in is picked out.
 - Switching base rewrites the sum into it instead of emptying the display, and the order of operations is the one C uses, so `1+2&3` is 3.
 - `AC` and `⌫` are read out as "Clear all" and "Delete", and the base keys as what they switch to.
-- Carrying a sum on from an answer of a thousand or more keeps working: the thousands separators the display adds are no longer typed into the sum.
 
 ## 0.1.0
 

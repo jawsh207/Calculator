@@ -40,14 +40,13 @@ class CalculatorStateTest {
     }
 
     @Test
-    fun `an answer with thousands still works when the sum carries on`() {
+    fun `an answer of a thousand or more still carries into the next sum`() {
         val pad = Pad().tap(Layout.Basic, "1", "0", "0", "0", "+", "1", "=")
-        assertEquals("1,001", pad.state.result)
+        assertEquals("1001", pad.state.result)
         pad.tap(Layout.Basic, "+", "2")
-        // The commas are the display's, not the sum's.
         assertEquals("1001+2", pad.state.expression)
         pad.tap(Layout.Basic, "=")
-        assertEquals("1,003", pad.state.result)
+        assertEquals("1003", pad.state.result)
     }
 
     @Test
