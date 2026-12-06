@@ -33,7 +33,7 @@ import app.roll.calculator.R
 
 /**
  * The search bar at the top of the screen, as in Gallery, Siphon and Contacts: a 56dp pill in the
- * theme's search colour with a rounded search icon, and room for a button at its end. Here the bar
+ * theme's raised surface colour with a rounded search icon, and room for a button at its end. The bar
  * is the history: touching it opens the list of sums, typing narrows it, and the cross empties it
  * and puts the pad back.
  */
@@ -47,7 +47,7 @@ fun SearchPill(
 ) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.searchBar,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.height(56.dp),
     ) {
         Row(
