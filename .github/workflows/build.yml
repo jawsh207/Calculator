@@ -165,25 +165,13 @@ jobs:
           arch: x86_64
           target: default
           disable-animations: true
-          script: |
-            APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
-            adb uninstall app.roll.calculator > /dev/null 2>&1 || true
-            adb install "$APK" || touch "$RUNNER_TEMP/launch-failed"
-            adb logcat -c
-            adb shell am start -W -n app.roll.calculator/.MainActivity
-            sleep 15
-            adb logcat -d -b crash >> "$RUNNER_TEMP/crash.txt" || true
-            if adb shell pidof app.roll.calculator > /dev/null && ! grep -q 'Process: app.roll.calculator' "$RUNNER_TEMP/crash.txt"; then
-              echo "Calculator opened and is still running."
-            else
-              echo "Calculator did not stay open."
-              touch "$RUNNER_TEMP/launch-failed"
-              adb logcat -d -b main,system,crash | grep -iE 'app\.roll\.calculator|AndroidRuntime|DEBUG|libc|FATAL' | tail -60 >> "$RUNNER_TEMP/crash.txt"
-            fi
-            adb shell am force-stop app.roll.calculator
+          # One line, because the action runs each line of the script in a fresh shell; the check
+          # itself is scripts/launch-check.sh.
+          script: bash scripts/launch-check.sh
 
+      # Runs after a failed launch check too, so the reason reaches the run page.
       - name: Report launch failure
-        if: env.IS_RELEASE == 'true' || env.SHRUNK_TEST == 'true'
+        if: failure() && (env.IS_RELEASE == 'true' || env.SHRUNK_TEST == 'true')
         run: |
           [ -e "$RUNNER_TEMP/launch-failed" ] || exit 0
           RETRACE=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/retrace | head -1)
