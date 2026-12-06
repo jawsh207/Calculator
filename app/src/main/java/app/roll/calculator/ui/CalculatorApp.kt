@@ -1,9 +1,9 @@
 package app.roll.calculator.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
@@ -34,20 +33,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.roll.calculator.R
 
 /**
- * The whole app: the search bar and settings button at the top, the display above the keypad, and
- * the bottom bar, as in Gallery and Siphon. The bottom bar switches between three pads — basic,
- * scientific and programmer — and the search bar is the history: touching it puts the history on
- * screen in place of the pad, and typing narrows it. On a tablet, or a phone on its side, there is
- * room for the display and the keypad side by side instead of one above the other.
+ * The whole app: the search bar, with the settings button inside it, at the top; the display above
+ * the keypad; and the bottom bar, as in Gallery and Siphon. The bottom bar switches between three
+ * pads — basic, scientific and programmer — and the search bar is the history: touching it puts the
+ * history on screen in place of the pad, and typing narrows it. Going back while the history is up
+ * closes it and returns to the pad that was there before. On a tablet, or a phone on its side,
+ * there is room for the display and the keypad side by side instead of one above the other.
  *
  * The chosen pad, both sums and the search are kept with [rememberSaveable], so turning the phone
  * neither loses the sum nor moves the pad.
@@ -64,6 +65,8 @@ fun CalculatorApp() {
     val programmer = rememberSaveable(saver = ProgrammerState.Saver) { ProgrammerState() }
     val context = LocalContext.current
     val history = remember(context) { HistoryStore(context) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
 
     // Each pad hands its finished sums to the history, tagged with the pad that worked them out,
     // so a sum from the history opens on the pad that made it.
@@ -74,34 +77,37 @@ fun CalculatorApp() {
 
     val browsing = searching || query.isNotEmpty()
 
+    // The history takes the place of the pad, so going back from it is going back to the pad that
+    // was on screen before, rather than leaving the app.
+    BackHandler(enabled = browsing) {
+        query = ""
+        searching = false
+        focus.clearFocus()
+        keyboard?.hide()
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Material's medium breakpoint: wide enough for two panes rather than one above the other.
         val twoPanes = maxWidth > 600.dp
         Scaffold(
             topBar = {
-                Row(
+                SearchPill(
+                    query = query,
+                    onQueryChange = { typed ->
+                        query = typed
+                        searching = true
+                    },
+                    onFocus = { searching = true },
+                    onClear = {
+                        query = ""
+                        searching = false
+                    },
+                    onSettings = { settingsOpen = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SearchPill(
-                        query = query,
-                        onQueryChange = { typed ->
-                            query = typed
-                            searching = true
-                        },
-                        onFocus = { searching = true },
-                        onClear = {
-                            query = ""
-                            searching = false
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    SettingsButton(onClick = { settingsOpen = true })
-                }
+                )
             },
             bottomBar = {
                 // As in Gallery: Material 3's short navigation bar, handling the gesture-bar inset

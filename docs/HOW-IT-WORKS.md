@@ -8,7 +8,7 @@ programming knowledge needed. File paths are inside `app/src/main/java/app/roll/
 Calculator works everything out on the phone and nowhere else. It asks for no permissions and has
 no internet access (the build strips it even if a library asks).
 
-There is one screen. A search bar and a settings button sit along the top, a display below them
+There is one screen. A search bar, with the settings button inside it, sits along the top, a display below it
 shows the sum being typed and what it's worth, and a keypad fills the rest. The bottom bar switches
 between three keypads: **Basic**, **Scientific** and **Programmer**. On a tablet, or a phone on its
 side, the display moves to the left and the keypad to the right, so the display has room for a long
@@ -20,9 +20,11 @@ The bar along the top is the history. Touching it puts the sums already worked o
 place of the pad; typing narrows that list to the ones the letters or digits turn up in, in the sum
 or in its answer. Tapping one puts it back on the pad that worked it out, in the tab it came from.
 The cross at the end of the bar empties it and puts the pad back, and so does choosing a tab.
+Going back does the same: while the history is on screen, back closes it and returns to the pad
+that was there before, rather than leaving the app.
 
 A hundred sums are kept, newest first, in the app's own preferences, so they're still there after
-the app is closed. The settings button beside the bar opens a sheet with one switch — whether sums
+the app is closed. The settings button in the bar opens a sheet with one switch — whether sums
 are kept at all, which forgets the ones already kept when it's turned off — a button to clear them,
 and a line saying what the app is. Nothing leaves the phone, and nothing is kept unless the switch
 says so.

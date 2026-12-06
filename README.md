@@ -3,7 +3,7 @@
 A calculator app for Android 16 and up, built with Jetpack Compose and Material 3 Expressive,
 laid out like the calculator apps people already know: a display with the sum being typed and its
 answer underneath, and a keypad that switches between a basic, a scientific and a programmer one
-from the bottom bar. A search bar at the top doubles as the history, with a settings button beside
+from the bottom bar. A search bar at the top doubles as the history, with the settings button inside
 it. On a tablet, or a phone on its side, the display and the keypad sit side by side instead. It
 takes its colours from the wallpaper, as Gallery, Siphon, Contacts and Dialtone do.
 
@@ -29,8 +29,9 @@ pads doesn't move the keys a thumb already knows.
 The search bar at the top is the history. Touch it and the sums you've worked out take the screen;
 type and it shows only the ones that match; tap one and it goes back on the pad that worked it out.
 A hundred sums are kept on the phone, so they're still there when the app is opened again. The
-settings button beside the bar opens a sheet that turns keeping them off (which forgets the ones
-already kept) or clears them.
+settings button in the bar opens a sheet that turns keeping them off (which forgets the ones
+already kept) or clears them. Going back closes the history and returns to the pad that was on
+screen before it.
 
 ## Features
 

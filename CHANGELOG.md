@@ -5,7 +5,7 @@ What changed in each release, newest first. Each section becomes that release's 
 ## 0.2.0
 
 ### History, settings and a programmer pad
-- A search bar at the top, as in Gallery and Siphon, with a settings button beside it. The bar is the history: touch it and the sums you've worked out take the screen, type and it shows only the ones that match, and tap one to put it back on the pad that made it.
+- A search bar at the top, as in Gallery and Siphon, with the settings button inside it. The bar is the history: touch it and the sums you've worked out take the screen, type and it shows only the ones that match, and tap one to put it back on the pad that made it. Going back closes the history and returns to the pad that was there before.
 - History is kept on the phone, a hundred sums deep, and survives closing the app. Settings can turn keeping it off, which forgets what's already there, or clear it outright.
 - A third pad, Programmer: whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, the hex digits `A`–`F`, and `HEX` `DEC` `OCT` `BIN` keys along the top row. The display shows the answer in all four bases at once, and the base being typed in is picked out.
 - Switching base rewrites the sum into it instead of emptying the display, and the order of operations is the one C uses, so `1+2&3` is 3.

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -33,9 +32,9 @@ import app.roll.calculator.R
 
 /**
  * The search bar at the top of the screen, as in Gallery, Siphon and Contacts: a 56dp pill in the
- * theme's raised surface colour with a rounded search icon, and room for a button at its end. The bar
- * is the history: touching it opens the list of sums, typing narrows it, and the cross empties it
- * and puts the pad back.
+ * theme's raised surface colour with a rounded search icon at its start and the settings button
+ * inside its end. The bar is the history: touching it opens the list of sums, typing narrows it,
+ * the cross empties it, and the settings icon opens the sheet behind it.
  */
 @Composable
 fun SearchPill(
@@ -43,6 +42,7 @@ fun SearchPill(
     onQueryChange: (String) -> Unit,
     onFocus: () -> Unit,
     onClear: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -51,7 +51,7 @@ fun SearchPill(
         modifier = modifier.height(56.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,21 +84,9 @@ fun SearchPill(
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.history_close))
                 }
             }
-        }
-    }
-}
-
-/** The round settings button beside the search bar, as tall as the pill so the two line up. */
-@Composable
-fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = modifier.size(56.dp),
-    ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings))
+            IconButton(onClick = onSettings) {
+                Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings))
+            }
         }
     }
 }
