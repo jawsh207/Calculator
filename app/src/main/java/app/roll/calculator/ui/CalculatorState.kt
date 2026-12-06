@@ -148,17 +148,28 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             return if (whole != null) text.dropLast(whole.length) else text.dropLast(1)
         }
 
-        /** Carries the sum through rotation and process death, so turning the phone keeps it. */
-        val Saver: Saver<CalculatorState, List<String>> = listSaver(
-            save = {
-                listOf(it.expression, it.result, it.problem?.name.orEmpty(), it.angles.name, it.answered.toString())
+        /**
+         * Carries the sum through rotation and process death, so turning the phone keeps it.
+         * listSaver hands back a Saver whose saved side is Any (the plain list of strings), and
+         * an unreadable save is restored as a fresh sum rather than a crash.
+         */
+        val Saver: Saver<CalculatorState, Any> = listSaver(
+            save = { state ->
+                listOf(
+                    state.expression,
+                    state.result,
+                    state.problem?.name.orEmpty(),
+                    state.angles.name,
+                    state.answered.toString(),
+                )
             },
-            restore = {
-                CalculatorState(AngleUnit.valueOf(it[3])).apply {
-                    expression = it[0]
-                    result = it[1]
-                    problem = it[2].takeIf { name -> name.isNotEmpty() }?.let(Problem::valueOf)
-                    answered = it[4].toBoolean()
+            restore = { parts ->
+                CalculatorState(AngleUnit.entries.firstOrNull { it.name == parts[3] } ?: AngleUnit.Degrees).apply {
+                    expression = parts[0]
+                    result = parts[1]
+                    problem = parts[2].takeIf { it.isNotEmpty() }
+                        ?.let { name -> Problem.entries.firstOrNull { it.name == name } }
+                    answered = parts[4].toBoolean()
                 }
             },
         )
