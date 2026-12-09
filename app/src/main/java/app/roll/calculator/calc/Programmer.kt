@@ -20,7 +20,8 @@ enum class Base(val radix: Int) {
 /**
  * Works out a programmer's sum: whole numbers in the base being typed, with the bitwise operators
  * beside the everyday ones. The order is the one C uses, from the loosest to the tightest: `|`,
- * then xor, then `&`, then the shifts, then `+` and `-`, then `*` and `/`. So `1+2&3` is 3, not 1.
+ * then xor, then `&`, then the shifts, then `+` and `-`, then `*` and `/` (and a bracket written
+ * straight after a value, which multiplies it). So `1+2&3` is 3, not 1.
  * Numbers are 64-bit and wrap round rather than refusing to answer, as a programmer's calculator
  * should.
  *
@@ -219,11 +220,16 @@ object Programmer {
             }
         }
 
-        /** Multiplication and division, whole numbers, so 7/2 is 3. */
+        /**
+         * Multiplication and division, whole numbers, so 7/2 is 3. A bracket or number written
+         * straight after a value multiplies it, as on the decimal pads: 2(3) is 6.
+         */
         private fun product(): Long {
             var value = unary()
             while (true) {
                 when {
+                    symbolIs("(") || tokens.getOrNull(at) is Token.Number -> value *= unary()
+
                     symbolIs("*") -> {
                         at++
                         value *= unary()

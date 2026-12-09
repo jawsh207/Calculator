@@ -25,7 +25,8 @@ import app.roll.calculator.calc.Problem
 import app.roll.calculator.calc.pretty
 
 /**
- * The display: the sum as typed across the top, the answer to it in the largest type that fits,
+ * The display: the sum as typed across the top, the answer to it in the largest type that fits
+ * (both with thousands grouped and the signs people write),
  * and a sentence underneath when the sum can't be worked out. With [showAngles] (the scientific
  * keypad), a chip switches between degrees and radians, since its trigonometry keys change answer
  * with the unit.
@@ -71,14 +72,16 @@ fun Display(state: CalculatorState, showAngles: Boolean, modifier: Modifier = Mo
                 .fillMaxWidth()
                 .heightIn(min = 28.dp),
         )
+        // Grouped and with a proper minus sign, like the sum above it.
+        val answer = pretty(state.result)
         // The answer shrinks as it gets longer, so a dozen digits stay on one line.
         val answerStyle = when {
-            state.result.length <= 9 -> MaterialTheme.typography.displayMedium
-            state.result.length <= 13 -> MaterialTheme.typography.displaySmall
+            answer.length <= 9 -> MaterialTheme.typography.displayMedium
+            answer.length <= 13 -> MaterialTheme.typography.displaySmall
             else -> MaterialTheme.typography.headlineMedium
         }
         Text(
-            text = state.result,
+            text = answer,
             style = answerStyle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

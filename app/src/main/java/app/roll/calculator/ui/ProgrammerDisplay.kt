@@ -52,7 +52,8 @@ fun ProgrammerDisplay(state: ProgrammerState, modifier: Modifier = Modifier) {
             else -> MaterialTheme.typography.headlineMedium
         }
         Text(
-            text = state.result,
+            // A negative answer gets a proper minus sign, as the sum does.
+            text = drawn(state.result),
             style = answerStyle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -120,7 +121,7 @@ private fun Bases(state: ProgrammerState) {
 }
 
 /** [text] as the display draws it: the signs people expect in place of the typed ones. */
-private fun drawn(text: String): String = text
+internal fun drawn(text: String): String = text
     .replace('*', '×')
     .replace('/', '÷')
     .replace('-', '−')

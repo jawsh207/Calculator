@@ -150,6 +150,7 @@ class ProgrammerStateTest {
         assertEquals("0", pad.state.result)
         assertEquals(0L, pad.state.value)
     }
+
     @Test
     fun `NOT after equals applies to the answer`() {
         val pad = Pad().tap("5", "=", "NOT")
@@ -165,6 +166,31 @@ class ProgrammerStateTest {
         val pad = Pad().tap("5", "AND", "−", "+", "3")
         assertEquals("5+3", pad.state.expression)
         assertEquals("8", pad.state.result)
+    }
+
+    @Test
+    fun `digits stop at 64 bits so every base can still show the sum`() {
+        val pad = Pad().tap("HEX")
+        pad.tap(*Array(17) { "F" })
+        assertEquals("FFFFFFFFFFFFFFFF", pad.state.expression)
+        pad.tap("DEC")
+        assertEquals("18446744073709551615", pad.state.expression)
+        assertNull(pad.state.problem)
+    }
+
+    @Test
+    fun `keys that could never make the sum readable do nothing`() {
+        // A bracket after a number multiplies, as on the other pads.
+        assertEquals("6", Pad().tap("2", "(", "3", ")").state.result)
+        // NOT straight after a value, a ")" with nothing open, an operator at the start.
+        assertEquals("5", Pad().tap("5", "NOT").state.expression)
+        assertEquals("5", Pad().tap("5", ")").state.expression)
+        assertEquals("", Pad().tap("AND").state.expression)
+        // A new operator replaces a shift or xor too, not only the one-character operators.
+        assertEquals("5|", Pad().tap("5", ">>", "OR").state.expression)
+        assertEquals("5<<", Pad().tap("5", "XOR", "<<").state.expression)
+        assertEquals("5&~", Pad().tap("5", "AND", "NOT").state.expression)
+        assertEquals("5|", Pad().tap("5", "AND", "NOT", "OR").state.expression)
     }
 }
 

@@ -78,11 +78,14 @@ class EvaluatorTest {
         assertEquals(Problem.Unfinished, problem("sin("))
         assertEquals(Problem.BracketOpen, problem("(2+3"))
         assertEquals(Problem.LeftOver, problem("2+3)"))
-        assertEquals(Problem.NumberMissing, problem("."))
+        // A point at the very end is a number still being typed; one stranded mid-sum is a mistake.
+        assertEquals(Problem.Unfinished, problem("2+."))
+        assertEquals(Problem.NumberMissing, problem("2+.*3"))
         assertEquals(Problem.UnknownFunction, problem("foo(2)"))
         assertEquals(Problem.UnknownSymbol, problem("2#3"))
         assertEquals(Problem.NothingTyped, problem("   "))
     }
+
     @Test
     fun `a percent added or taken away is a share of what comes before it`() {
         assertEquals(220.0, value("200+10%"), 1e-12)

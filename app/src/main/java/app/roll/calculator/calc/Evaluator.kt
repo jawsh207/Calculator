@@ -141,6 +141,11 @@ object Evaluator {
                         // the constant e (2e is 2 × e).
                         if (at == digits) at = mark
                     }
+                    // A point typed on its own at the very end is a number still being typed
+                    // (".5" is on its way), not a mistake.
+                    if (text.substring(start, at) == "." && at == text.length) {
+                        throw CalculationException(Problem.Unfinished)
+                    }
                     tokens += Token.Number(
                         text.substring(start, at).toDoubleOrNull()
                             ?: throw CalculationException(Problem.NumberMissing)

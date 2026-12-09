@@ -52,8 +52,11 @@ screen before it.
 - **Swiping between pads:** the pads sit side by side, so a sideways swipe across the display and
   the keys slides to the pad on that side, with the bar following the finger, and the bottom bar
   isn't the only way to change it.
-- **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum. A negative
-  answer carried on with `^` is bracketed, so −5 squared is 25, and `NOT` applies to the answer.
+- **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum. The
+  answer carries on unrounded, so `1÷3=` then `×3=` is exactly 1. A negative answer carried on with
+  `^` is bracketed, so −5 squared is 25, and `NOT` applies to the answer.
+- **No dead ends:** a key that could only leave a sum nothing typed afterwards would fix (a `)`
+  with no bracket open, `×` at the start, a 65th bit) does nothing.
 - **Programmer sums:** whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, in the base
 you're typing. The order is the one C uses, so `1+2&3` is 3, and switching base rewrites the sum
 into it rather than emptying the display.

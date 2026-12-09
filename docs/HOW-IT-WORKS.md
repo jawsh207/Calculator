@@ -41,20 +41,29 @@ Two lines and a bottom line:
 
 - **The sum**, in smaller type: the keys pressed so far, drawn the way people write sums (`×` and
   `÷`, a proper minus sign, `√` for a square root) with thousands separated in each number.
-- **The answer**, in the largest type that fits: worked out again after every key, so it's always
-  what the sum is worth at that moment, not only after `=`.
+- **The answer**, in the largest type that fits, with thousands separated and a proper minus sign:
+  worked out again after every key, so it's always what the sum is worth at that moment, not only
+  after `=`. It shows twelve digits at most; a very big or very small answer is written with an
+  exponent, like `1.5E12`.
 - **A sentence**, when the sum can't be worked out: dividing by zero, the root of a negative
   number, logarithms of zero, `tan` at a right angle, a bracket left open. While a sum is merely half-typed
   (`2+`), no sentence appears, because that isn't a mistake.
 
 After `=`, pressing an operator carries the answer on into a new sum; pressing a digit starts a
-fresh one. A negative answer carried on with `^` goes in brackets, so −5 squared is 25 rather than
-−25, and `NOT` on the programmer pad goes in front of the answer, so it flips the answer's bits.
+fresh one. The answer is carried on with every digit it really has, not the twelve on show, so
+`1÷3=` then `×3=` is exactly 1; the sum line shows those extra digits. A negative answer carried on
+with `^` goes in brackets, so −5 squared is 25 rather than −25, and `NOT` on the programmer pad goes
+in front of the answer, so it flips the answer's bits.
 
 Pressing an operator straight after another one replaces it, and replaces a minus typed after it
 too: `2^−` then `×` is `2×`. A minus is the exception that joins on, since `2×−3` is a sum worth
-typing. An operator with nothing before it to work on, at the start or just after a bracket, does
-nothing.
+typing.
+
+A key that could only leave a sum nothing typed afterwards would fix does nothing: an operator or
+`%` with nothing before it to work on (at the start, or just after a bracket), a `)` with no
+bracket open or nothing inside it, a second point in one number, or anything but a digit after a
+point standing on its own. A point on its own at the end (`2+.`) is waited for rather than called a
+mistake.
 
 ## How a sum is worked out
 
@@ -107,7 +116,11 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 - **Bases.** `HEX` `DEC` `OCT` `BIN` along the top row choose what the digits mean, and the one in
   use is the solid key. Switching rewrites what's typed into the new base, so `FF+1` becomes
   `255+1` when you move from hex to decimal. A key whose digit the chosen base doesn't have — `A` in
-  decimal, `8` in binary — does nothing.
+  decimal, `8` in binary — does nothing, and neither does a digit that would take a number past 64
+  bits, so every number typed can be rewritten in every base.
+- **Brackets.** A bracket written straight after a value multiplies it, as on the other pads:
+  `2(3)` is 6. `NOT` goes in front of a value, so after a number it does nothing, and a new
+  operator replaces a shift or `XOR` before it as well as the one-character ones.
 - **The four bases at once.** The display shows the answer in hex, decimal, octal and binary
   together, with the base being typed in picked out.
 - **Bitwise keys.** `AND`, `OR`, `XOR` and `NOT` work on the bits of the number, and `<<` and `>>`

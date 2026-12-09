@@ -150,6 +150,7 @@ class CalculatorStateTest {
         pad.state.load("50%")
         assertEquals("0.5", pad.state.result)
     }
+
     @Test
     fun `a negative answer raised to a power is squared whole`() {
         // 2-7 is -5, and -5 squared is 25; typed on as -5^2 it would read as -(5^2), -25.
@@ -173,6 +174,7 @@ class CalculatorStateTest {
         assertEquals("(-", Pad().tap(Layout.Scientific, "(", "−", "×").state.expression)
         assertEquals("-", Pad().tap(Layout.Basic, "−", "+").state.expression)
     }
+
     @Test
     fun `the percent key works out tax and discounts, and the setting switches it`() {
         val pad = Pad().tap(Layout.Basic, "2", "0", "0", "+", "1", "0", "%")
@@ -183,6 +185,37 @@ class CalculatorStateTest {
         pad.tap(Layout.Basic, "=")
         assertEquals(listOf("200+10%" to "200.1"), pad.kept)
         assertEquals("180", Pad().tap(Layout.Basic, "2", "0", "0", "−", "1", "0", "%", "=").state.result)
+    }
+
+    @Test
+    fun `carrying an answer on doesn't round it`() {
+        val third = Pad().tap(Layout.Basic, "1", "÷", "3", "=", "×", "3", "=")
+        assertEquals("1", third.state.result)
+        val nothing = Pad().tap(Layout.Basic, "2", "÷", "3", "=", "−", "2", "÷", "3", "=")
+        assertEquals("0", nothing.state.result)
+    }
+
+    @Test
+    fun `keys that could never make the sum readable do nothing`() {
+        // A ")" with no bracket open, or with nothing inside it.
+        assertEquals("5", Pad().tap(Layout.Scientific, "5", ")").state.expression)
+        assertEquals("(", Pad().tap(Layout.Scientific, "(", ")").state.expression)
+        assertEquals("(5)", Pad().tap(Layout.Scientific, "(", "5", ")", ")").state.expression)
+        // An operator or a percent with nothing before it to work on.
+        assertEquals("", Pad().tap(Layout.Basic, "×").state.expression)
+        assertEquals("sin(", Pad().tap(Layout.Scientific, "sin", "÷").state.expression)
+        assertEquals("5%", Pad().tap(Layout.Basic, "5", "+", "%").state.expression)
+        // A key that does nothing after "=" leaves the answer where it was.
+        val answered = Pad().tap(Layout.Scientific, "2", "+", "2", "=", ")")
+        assertEquals("4", answered.state.result)
+        // and an operator still carries it on.
+        assertEquals("5", answered.tap(Layout.Scientific, "+", "1").state.result)
+        // A point being typed on its own is waited for, not called a mistake.
+        val point = Pad().tap(Layout.Basic, "2", "+", ".")
+        assertNull(point.state.problem)
+        // Only a digit can follow a point on its own.
+        assertEquals("2+.", point.tap(Layout.Basic, "%").state.expression)
+        assertEquals("2.5", point.tap(Layout.Basic, "5").state.result)
     }
 }
 

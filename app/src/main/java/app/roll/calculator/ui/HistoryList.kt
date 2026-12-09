@@ -72,13 +72,15 @@ private fun HistoryRow(memory: Memory, shape: Shape, onPick: (Memory) -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
             Text(
-                text = pretty(memory.sum),
+                // A programmer sum keeps its digits together: binary isn't grouped in thousands.
+                text = if (memory.layout == Layout.Programmer.name) drawn(memory.sum) else pretty(memory.sum),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = memory.answer,
+                // Grouped like the display, except a programmer answer, whose digits stay together.
+                text = if (memory.layout == Layout.Programmer.name) memory.answer else pretty(memory.answer),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

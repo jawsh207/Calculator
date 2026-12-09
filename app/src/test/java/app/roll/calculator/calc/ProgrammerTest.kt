@@ -90,4 +90,11 @@ class ProgrammerTest {
             assertThrows(CalculationException::class.java) { Programmer.evaluate("2$3", Base.Dec) }.problem,
         )
     }
+
+    @Test
+    fun `a bracket written straight after a value multiplies it`() {
+        assertEquals(6L, Programmer.evaluate("2(3)", Base.Dec))
+        assertEquals(10L, Programmer.evaluate("(2+3)2", Base.Dec))
+        assertEquals(0x1EL, Programmer.evaluate("F(1+1)", Base.Hex))
+    }
 }

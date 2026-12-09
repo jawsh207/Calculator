@@ -8,12 +8,13 @@ import kotlin.math.abs
 private const val DIGITS = 12
 
 /**
- * How numbers are written on the display: whole answers with no ".0", decimals trimmed of
- * trailing zeros, thousands grouped, and an exponent once a number is too long to read.
+ * How numbers are written: whole answers with no ".0", decimals trimmed of trailing zeros, and an
+ * exponent once a number is too long to read. Thousands aren't grouped here, so an answer can be
+ * typed on with; [pretty] groups them for the screen.
  */
 object Numbers {
 
-    /** [value] as the display shows it, e.g. "14", "0.5", "1,234.5678" or "1.5E-7". */
+    /** [value] as the display shows it, e.g. "14", "0.5", "1234.5678" or "1.5E-7". */
     fun format(value: Double): String {
         if (!value.isFinite()) throw CalculationException(Problem.NoAnswer)
         if (value == 0.0) return "0"
@@ -36,18 +37,37 @@ object Numbers {
 }
 
 /**
+ * [value] written with every digit it needs to read back as exactly the same number, for carrying
+ * an answer on into the next sum. [Numbers.format] rounds to fit the display, and carrying that
+ * rounding on is how 1÷3 then ×3 came out as 0.999999999999. The shortest writing that reads back
+ * exactly is used, so a tidy answer like 220 or 0.5 is carried on just as it was shown.
+ */
+fun exact(value: Double): String {
+    if (!value.isFinite()) throw CalculationException(Problem.NoAnswer)
+    val shown = Numbers.format(value)
+    if (shown.toDouble() == value) return shown
+    val size = abs(value)
+    // 17 significant digits always read back as the same Double, so the loop always returns.
+    for (digits in 13..17) {
+        val rounded = BigDecimal(value).round(MathContext(digits)).stripTrailingZeros()
+        if (rounded.toDouble() != value) continue
+        return if (size >= 1e12 || size < 1e-9) rounded.toString().replace("E+", "E") else rounded.toPlainString()
+    }
+    return BigDecimal(value).toString()
+}
+
+/**
  * [text] as the display draws it: the signs people expect (× ÷ −) in place of the ones the
  * evaluator reads, √ for sqrt, and thousands separators in each number so a long sum stays
  * readable. The typed text itself is left alone, so this only ever changes what is shown.
  */
-fun pretty(text: String): String {
-    val drawn = text
+fun pretty(text: String): String =
+    // Grouped first, while an exponent's sign is still the '-' the grouping looks for.
+    withGroups(text)
         .replace("sqrt", "√")
         .replace('*', '×')
         .replace('/', '÷')
         .replace('-', '−')
-    return withGroups(drawn)
-}
 
 /** [text] with a comma every three digits of each whole number. */
 private fun withGroups(text: String): String {
@@ -66,7 +86,10 @@ private fun withGroups(text: String): String {
                 while (at < text.length && text[at].isDigit()) at++
                 if (at == digits) at = mark
             }
-            out.append(grouped(text.substring(start, at)))
+            // Only the part before an exponent is grouped: 1E12 stays 1E12, not 1,E12.
+            val number = text.substring(start, at)
+            val mark = number.indexOfFirst { it == 'E' || it == 'e' }
+            if (mark < 0) out.append(grouped(number)) else out.append(grouped(number.substring(0, mark))).append(number.substring(mark))
         } else {
             out.append(text[at])
             at++

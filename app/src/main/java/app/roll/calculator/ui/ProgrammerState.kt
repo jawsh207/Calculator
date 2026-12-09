@@ -114,42 +114,23 @@ class ProgrammerState(base: Base = Base.Dec) {
         }
     }
 
-    /** Puts [typed] on the end of the sum, tidying the everyday slips as it goes. */
+    /**
+     * Puts [typed] on the end of the sum, tidying the everyday slips as it goes. A key that can't
+     * go where the sum has got to (see [typedOnto]) does nothing at all.
+     */
     private fun insert(typed: String) {
-        // An operator right after "=" carries the answer on; anything else starts afresh.
-        if (answered) {
-            val carriesOn = typed.length == 1 && typed[0] in "+-*/&|~)" && problem == null
-            // NOT goes in front of what it applies to, so carrying the answer on with it is
-            // "~answer"; written after, as "answer~", the sum can't be read.
-            if (carriesOn && typed == "~") {
-                expression = "~$result"
-                problem = null
-                answered = false
-                preview()
-                return
-            }
-            expression = if (carriesOn) result else ""
-            problem = null
-            answered = false
-        }
-        // A key can type a digit this base doesn't have (A in decimal, 8 in binary): it does nothing,
-        // rather than making the sum refuse itself.
-        val digit = typed.singleOrNull()?.uppercaseChar()
-        if (digit != null && digit in ALL_DIGITS && digit !in base.digits) return
-        when {
-            // A new operator replaces the ones it follows, unless it's a minus, which can be
-            // unary. The whole run goes, so 5&- then + is 5+, not 5&+.
-            typed.length == 1 && typed[0] != '-' && typed[0] in "+-*/&|" &&
-                expression.isNotEmpty() && expression.last() in "+-*/&|" -> {
-                val kept = expression.trimEnd { it in "+-*/&|" }
-                // Nothing before it to work on: the key does nothing rather than leaving a sum
-                // that can't be read.
-                if (kept.isEmpty() || kept.last() == '(') return
-                expression = kept + typed
-            }
-
-            else -> expression += typed
-        }
+        // An operator right after "=" carries the answer on; anything else starts afresh. NOT goes
+        // in front of what it applies to, so carrying the answer on with it is "~answer"; written
+        // after, as "answer~", the sum couldn't be read.
+        val carrying = answered && problem == null && typed in OPERATOR_KEYS
+        val next = when {
+            carrying && typed == "~" -> "~$result"
+            carrying -> typedOnto(result, typed, base)
+            answered -> typedOnto("", typed, base)
+            else -> typedOnto(expression, typed, base)
+        } ?: return
+        expression = next
+        answered = false
         preview()
     }
 
@@ -172,6 +153,55 @@ class ProgrammerState(base: Base = Base.Dec) {
     }
 
     companion object {
+        /** The keys that put an operator into the sum, in the way they are typed. */
+        private val OPERATOR_KEYS = setOf("+", "-", "*", "/", "&", "|", " xor ", "<<", ">>", "~")
+
+        /** The operators that sit between two values, which a new one pressed replaces. */
+        private val BINARY = listOf("+", "-", "*", "/", "&", "|", " xor ", "<<", ">>")
+
+        /**
+         * [text] with [typed] put on the end while typing in [base], or null when that key can't
+         * go there because no key typed afterwards could make the sum readable: a digit this base
+         * doesn't have, or one that would take the number past 64 bits (it couldn't be switched to
+         * another base); a ")" with no bracket open or nothing inside it; NOT straight after a
+         * value; or an operator with nothing before it to work on. A new operator replaces the
+         * operators (and any NOT) it follows, so 5&- then + is 5+, except a minus, which joins on
+         * because it can make the next number negative.
+         */
+        internal fun typedOnto(text: String, typed: String, base: Base): String? {
+            val last = text.lastOrNull()
+            val afterValue = last != null && (last.uppercaseChar() in ALL_DIGITS || last == ')')
+            val digit = typed.singleOrNull()?.uppercaseChar()
+            return when {
+                digit != null && digit in ALL_DIGITS -> {
+                    if (digit !in base.digits) return null
+                    val number = text.takeLastWhile { it.uppercaseChar() in base.digits } + digit
+                    if (number.toULongOrNull(base.radix) == null) null else text + typed
+                }
+
+                typed == ")" ->
+                    if (text.count { it == '(' } > text.count { it == ')' } && afterValue) text + typed else null
+
+                typed == "~" -> if (afterValue) null else text + typed
+
+                typed in BINARY && typed != "-" -> {
+                    val kept = withoutTrailingOperators(text)
+                    if (kept.isEmpty() || kept.last() == '(') null else kept + typed
+                }
+
+                else -> text + typed
+            }
+        }
+
+        /** [text] without the run of operators and NOTs at its end. */
+        private fun withoutTrailingOperators(text: String): String {
+            var kept = text
+            while (true) {
+                val operator = (BINARY + "~").firstOrNull { kept.endsWith(it) } ?: return kept
+                kept = kept.dropLast(operator.length)
+            }
+        }
+
         /**
          * Carries the sum and the base through rotation and process death. listSaver's saved side
          * is Any (the plain list of strings), and an unreadable save comes back as a fresh sum
