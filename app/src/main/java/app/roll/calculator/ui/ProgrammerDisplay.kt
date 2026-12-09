@@ -78,8 +78,9 @@ fun ProgrammerDisplay(state: ProgrammerState, modifier: Modifier = Modifier) {
 @Composable
 private fun Bases(state: ProgrammerState) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
+        // A card, so the same surfaceBright and 24dp corners as the other apps' cards.
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = RoundedCornerShape(24.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(

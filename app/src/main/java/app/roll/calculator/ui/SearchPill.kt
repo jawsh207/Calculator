@@ -29,10 +29,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.roll.calculator.R
+import app.roll.calculator.ui.theme.searchBar
 
 /**
  * The search bar at the top of the screen, as in Gallery, Siphon and Contacts: a 56dp pill in the
- * theme's raised surface colour with a rounded search icon at its start and the settings button
+ * theme's [searchBar] colour with a rounded search icon at its start and the settings button
  * inside its end. The bar is the history: touching it opens the list of sums, typing narrows it,
  * the cross empties it, and the settings icon opens the sheet behind it.
  */
@@ -47,7 +48,7 @@ fun SearchPill(
 ) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.searchBar,
         modifier = modifier.height(56.dp),
     ) {
         Row(

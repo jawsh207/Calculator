@@ -31,7 +31,7 @@ one before, and the ends stop where they are rather than wrapping round.
 The search bar at the top is the history. Touch it and the sums you've worked out take the screen;
 type and it shows only the ones that match; tap one and it goes back on the pad that worked it out.
 A hundred sums are kept on the phone, so they're still there when the app is opened again. The
-settings button in the bar opens a sheet that turns keeping them off (which forgets the ones
+settings button in the bar opens the settings page, which turns keeping them off (which forgets the ones
 already kept) or clears them. Going back closes the history and returns to the pad that was on
 screen before it.
 
@@ -50,7 +50,8 @@ screen before it.
 - **Swiping between pads:** the pads sit side by side, so a sideways swipe across the display and
   the keys slides to the pad on that side, with the bar following the finger, and the bottom bar
   isn't the only way to change it.
-- **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum.
+- **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum. A negative
+  answer carried on with `^` is bracketed, so −5 squared is 25, and `NOT` applies to the answer.
 - **Programmer sums:** whole numbers with `AND`, `OR`, `XOR`, `NOT`, `<<` and `>>`, in the base
 you're typing. The order is the one C uses, so `1+2&3` is 3, and switching base rewrites the sum
 into it rather than emptying the display.

@@ -47,7 +47,8 @@ import app.roll.calculator.R
 
 /**
  * The whole app: the search bar, with the settings button inside it, at the top; the display above
- * the keypad; and the bottom bar, as in Gallery and Siphon. The three pads — basic, scientific and
+ * the keypad; and the bottom bar, as in Gallery and Siphon. The settings button opens a settings
+ * page in place of all of it. The three pads — basic, scientific and
  * programmer — sit side by side as pages, so they can be swiped between or chosen from the bottom
  * bar, as the tabs are in Notes and Contacts: the display and the keys slide with the finger, the
  * bar follows it, and the first and last pads stop rather than wrap round.
@@ -104,6 +105,13 @@ fun CalculatorApp() {
         searching = false
         focus.clearFocus()
         keyboard?.hide()
+    }
+
+    // Settings is a page of its own, as in Contacts, so it takes the whole screen while it's open.
+    // The pads' sums live in their saved state above, so they are still there on the way back.
+    if (settingsOpen) {
+        SettingsScreen(history, onBack = { settingsOpen = false })
+        return
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -200,8 +208,6 @@ fun CalculatorApp() {
             }
         }
     }
-
-    if (settingsOpen) SettingsSheet(history, onClose = { settingsOpen = false })
 }
 
 /** The icon for [this] keypad: filled when it's the one on screen, outlined otherwise. */

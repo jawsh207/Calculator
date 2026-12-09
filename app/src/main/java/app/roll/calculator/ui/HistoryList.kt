@@ -7,14 +7,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,33 +40,37 @@ fun HistoryList(
         if (query.isBlank()) entries else entries.filter { it.matches(query) }
     }
     if (shown.isEmpty()) {
-        Text(
-            text = stringResource(if (entries.isEmpty()) R.string.history_empty else R.string.history_no_match),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.fillMaxSize().padding(24.dp),
+        val none = entries.isEmpty()
+        EmptyState(
+            icon = if (none) Icons.Rounded.History else Icons.Rounded.SearchOff,
+            title = stringResource(if (none) R.string.history_empty_title else R.string.history_no_match_title),
+            body = stringResource(if (none) R.string.history_empty else R.string.history_no_match),
+            modifier = modifier.fillMaxSize(),
         )
         return
     }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP),
     ) {
-        items(shown) { memory -> HistoryRow(memory, onPick) }
+        itemsIndexed(shown) { index, memory -> HistoryRow(memory, segmentShape(index, shown.size), onPick) }
     }
 }
 
-/** One kept sum: the sum above, its answer below, the whole row opening it again when tapped. */
+/**
+ * One kept sum, as a row of a grouped list in [shape]: the sum above, its answer below, the whole
+ * row opening it again when tapped.
+ */
 @Composable
-private fun HistoryRow(memory: Memory, onPick: (Memory) -> Unit) {
+private fun HistoryRow(memory: Memory, shape: Shape, onPick: (Memory) -> Unit) {
     Surface(
         onClick = { onPick(memory) },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = shape,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
             Text(
                 text = pretty(memory.sum),
                 style = MaterialTheme.typography.titleMedium,

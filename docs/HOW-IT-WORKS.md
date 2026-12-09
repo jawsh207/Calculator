@@ -27,9 +27,11 @@ Going back does the same: while the history is on screen, back closes it and ret
 that was there before, rather than leaving the app.
 
 A hundred sums are kept, newest first, in the app's own preferences, so they're still there after
-the app is closed. The settings button in the bar opens a sheet with one switch — whether sums
-are kept at all, which forgets the ones already kept when it's turned off — a button to clear them,
-and a line saying what the app is. Nothing leaves the phone, and nothing is kept unless the switch
+the app is closed. When there are none, or none match, the screen says so under a large icon,
+as Contacts does. The settings button in the bar opens the settings page, laid out like Contacts'
+(grouped rows under coloured headings), with one switch — whether sums are kept at all, which
+forgets the ones already kept when it's turned off — a row to clear them, and a line saying what
+the app is. Back returns to the pad, with the sum still on it. Nothing leaves the phone, and nothing is kept unless the switch
 says so.
 
 ## The display
@@ -45,7 +47,13 @@ Two lines and a bottom line:
   (`2+`), no sentence appears, because that isn't a mistake.
 
 After `=`, pressing an operator carries the answer on into a new sum; pressing a digit starts a
-fresh one.
+fresh one. A negative answer carried on with `^` goes in brackets, so −5 squared is 25 rather than
+−25, and `NOT` on the programmer pad goes in front of the answer, so it flips the answer's bits.
+
+Pressing an operator straight after another one replaces it, and replaces a minus typed after it
+too: `2^−` then `×` is `2×`. A minus is the exception that joins on, since `2×−3` is a sum worth
+typing. An operator with nothing before it to work on, at the start or just after a bracket, does
+nothing.
 
 ## How a sum is worked out
 
@@ -106,7 +114,7 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 | Calculator | The display, the keypad, the DEG/RAD chip, the pages the three pads sit on and the bottom bar | `ui/CalculatorApp.kt`, `ui/Display.kt`, `ui/Keypad.kt` |
 | Programmer | The display with its four-base card, and the same keypad in its programmer form | `ui/ProgrammerDisplay.kt`, `ui/Keypad.kt` |
 | History | The list the search bar shows, and the sums it holds | `ui/HistoryList.kt`, `ui/History.kt` |
-| Settings | The sheet behind the settings button | `ui/Settings.kt` |
+| Settings | The page behind the settings button | `ui/Settings.kt` |
 
 ## Jobs
 
@@ -122,8 +130,9 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 | Drawing the keys and their colours | `ui/Keypad.kt` |
 | The search bar, the settings button, the two-pane wide layout and the bottom bar | `ui/CalculatorApp.kt`, `ui/SearchPill.kt` |
 | Keeping sums so the search bar can find them, and drawing that list | `ui/History.kt`, `ui/HistoryList.kt` |
-| The settings sheet: keeping history on or off, and clearing it | `ui/Settings.kt` |
-| Wallpaper colours, the typeface and the Material 3 Expressive theme | `ui/theme/Theme.kt` |
+| The settings page: keeping history on or off, and clearing it | `ui/Settings.kt` |
+| The grouped rows, section headings and empty state shared with Contacts' look | `ui/Lists.kt` |
+| Wallpaper colours, the search bar colour, the typeface and the Material 3 Expressive theme | `ui/theme/Theme.kt` |
 | Every word the app shows | `res/values/strings.xml` |
 | The app's name and its version code and name | `res/values/strings.xml`, `version.txt` |
 

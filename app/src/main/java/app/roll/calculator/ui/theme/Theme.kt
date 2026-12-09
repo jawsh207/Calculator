@@ -1,11 +1,13 @@
 package app.roll.calculator.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -40,10 +42,18 @@ fun Typography.withFontFamily(family: FontFamily): Typography = copy(
 )
 
 /**
+ * The search bar colour, as in Contacts and Dialtone: white in light mode, like the system
+ * Settings app's search bar. In dark mode the matching role is the darkest surface and sinks into
+ * the page, so it stays a step lighter.
+ */
+val ColorScheme.searchBar: Color
+    @Composable get() = if (isSystemInDarkTheme()) surfaceContainerHighest else surfaceContainerLowest
+
+/**
  * The app's theme, the same as Gallery, Siphon, Contacts and Dialtone: wallpaper colours on
  * Material 3 Expressive, with the system Settings app's colour roles so the keys and the display
  * stand out the same way. The page is on surfaceContainer (as is the bottom bar, which blends
- * into it); the keys are brighter surfaces of their own.
+ * into it); cards and digit keys use surfaceBright and the search bar [searchBar].
  */
 @Composable
 fun CalculatorTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
