@@ -118,8 +118,17 @@ class ProgrammerState(base: Base = Base.Dec) {
     private fun insert(typed: String) {
         // An operator right after "=" carries the answer on; anything else starts afresh.
         if (answered) {
-            val carriesOn = typed.length == 1 && typed[0] in "+-*/&|~)"
-            expression = if (carriesOn && problem == null) result else ""
+            val carriesOn = typed.length == 1 && typed[0] in "+-*/&|~)" && problem == null
+            // NOT goes in front of what it applies to, so carrying the answer on with it is
+            // "~answer"; written after, as "answer~", the sum can't be read.
+            if (carriesOn && typed == "~") {
+                expression = "~$result"
+                problem = null
+                answered = false
+                preview()
+                return
+            }
+            expression = if (carriesOn) result else ""
             problem = null
             answered = false
         }
@@ -128,10 +137,16 @@ class ProgrammerState(base: Base = Base.Dec) {
         val digit = typed.singleOrNull()?.uppercaseChar()
         if (digit != null && digit in ALL_DIGITS && digit !in base.digits) return
         when {
-            // A second operator replaces the first, unless it's a minus, which can be unary.
+            // A new operator replaces the ones it follows, unless it's a minus, which can be
+            // unary. The whole run goes, so 5&- then + is 5+, not 5&+.
             typed.length == 1 && typed[0] != '-' && typed[0] in "+-*/&|" &&
-                expression.isNotEmpty() && expression.last() in "+-*/&|" ->
-                expression = expression.dropLast(1) + typed
+                expression.isNotEmpty() && expression.last() in "+-*/&|" -> {
+                val kept = expression.trimEnd { it in "+-*/&|" }
+                // Nothing before it to work on: the key does nothing rather than leaving a sum
+                // that can't be read.
+                if (kept.isEmpty() || kept.last() == '(') return
+                expression = kept + typed
+            }
 
             else -> expression += typed
         }

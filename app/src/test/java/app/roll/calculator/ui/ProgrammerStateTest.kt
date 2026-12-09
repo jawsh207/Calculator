@@ -150,6 +150,22 @@ class ProgrammerStateTest {
         assertEquals("0", pad.state.result)
         assertEquals(0L, pad.state.value)
     }
+    @Test
+    fun `NOT after equals applies to the answer`() {
+        val pad = Pad().tap("5", "=", "NOT")
+        assertEquals("~5", pad.state.expression)
+        assertEquals("-6", pad.state.result)
+        assertNull(pad.state.problem)
+        // A negative answer reads the same way: NOT -6 is 5.
+        assertEquals("5", pad.tap("=", "NOT").state.result)
+    }
+
+    @Test
+    fun `an operator replaces the whole run of operators before it`() {
+        val pad = Pad().tap("5", "AND", "−", "+", "3")
+        assertEquals("5+3", pad.state.expression)
+        assertEquals("8", pad.state.result)
+    }
 }
 
 /** The key labelled [label] on [layout]'s pad, as the screen draws it. */

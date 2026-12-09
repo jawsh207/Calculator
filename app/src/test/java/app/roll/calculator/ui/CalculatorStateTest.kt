@@ -149,6 +149,29 @@ class CalculatorStateTest {
         pad.state.load("50%")
         assertEquals("0.5", pad.state.result)
     }
+    @Test
+    fun `a negative answer raised to a power is squared whole`() {
+        // 2-7 is -5, and -5 squared is 25; typed on as -5^2 it would read as -(5^2), -25.
+        val pad = Pad().tap(Layout.Scientific, "2", "−", "7", "=", "^", "2")
+        assertEquals("(-5)^2", pad.state.expression)
+        assertEquals("25", pad.state.result)
+        // Any other operator carries it on as it is.
+        val plus = Pad().tap(Layout.Basic, "2", "−", "7", "=", "+", "1")
+        assertEquals("-5+1", plus.state.expression)
+        assertEquals("-4", plus.state.result)
+    }
+
+    @Test
+    fun `an operator replaces the whole run of operators before it`() {
+        val pad = Pad().tap(Layout.Scientific, "2", "^", "−", "×", "3")
+        assertEquals("2*3", pad.state.expression)
+        assertEquals("6", pad.state.result)
+        // A minus still joins on, since it can make the next number negative.
+        assertEquals("2*-3", Pad().tap(Layout.Basic, "2", "×", "−", "3").state.expression)
+        // With nothing before it to work on, an operator does nothing.
+        assertEquals("(-", Pad().tap(Layout.Scientific, "(", "−", "×").state.expression)
+        assertEquals("-", Pad().tap(Layout.Basic, "−", "+").state.expression)
+    }
 }
 
 /** The key labelled [label] on [layout]'s pad, as the screen draws it. */

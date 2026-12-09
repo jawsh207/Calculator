@@ -107,7 +107,7 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
         // An operator right after "=" carries the answer on; anything else starts afresh.
         if (answered) {
             val carriesOn = typed.length == 1 && typed[0] in "+-*/^)%"
-            expression = if (carriesOn && problem == null) result else ""
+            expression = if (carriesOn && problem == null) carried(result, typed) else ""
             problem = null
             answered = false
         }
@@ -115,11 +115,16 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             // A dot can only sit once in a number.
             typed == "." && endsInNumberWithDot() -> return
 
-            // A second operator replaces the first, unless it's a minus, which can be unary:
-            // 2*-3 is a sum worth typing.
-            typed.length == 1 && typed[0] != '-' && typed[0] in "+-*/^" &&
-                expression.isNotEmpty() && expression.last() in "+-*/^" ->
-                expression = expression.dropLast(1) + typed
+            // A new operator replaces the ones it follows, unless it's a minus, which can be
+            // unary: 2*-3 is a sum worth typing. The whole run goes, so 2^- then × is 2×, not 2^×.
+            typed.length == 1 && typed[0] != '-' && typed[0] in OPERATORS &&
+                expression.isNotEmpty() && expression.last() in OPERATORS -> {
+                val kept = expression.trimEnd { it in OPERATORS }
+                // Nothing before it to work on (an empty sum, or just after a bracket): the key
+                // does nothing rather than leaving a sum that can't be read.
+                if (kept.isEmpty() || kept.last() == '(') return
+                expression = kept + typed
+            }
 
             else -> expression += typed
         }
@@ -150,6 +155,17 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     }
 
     companion object {
+        /** The operators that sit between two numbers, which a second one pressed replaces. */
+        private const val OPERATORS = "+-*/^"
+
+        /**
+         * [answer] as the start of a new sum carried on with [typed]. A negative answer raised to
+         * a power goes in brackets: a minus in front binds looser than ^, so -5^2 is -25, while
+         * the answer -5 squared is 25.
+         */
+        private fun carried(answer: String, typed: String): String =
+            if (typed == "^" && answer.startsWith("-")) "($answer)" else answer
+
         /** The names that are typed as one key, so Delete takes the whole of one back. */
         private val wholeKeys = listOf("sqrt(", "sin(", "cos(", "tan(", "log(", "ln(")
 
