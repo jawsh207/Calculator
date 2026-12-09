@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,16 +29,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.roll.calculator.R
+import app.roll.calculator.calc.PercentMode
 
 /**
  * The settings page behind the search bar's button, laid out as Contacts' and Dialtone's are: a
  * back arrow and title along the top, then grouped rows under primary-coloured headings. It holds
- * whether sums are kept for the search bar to find, a way to forget the ones kept already, and a
- * line saying what the app is. Going back returns to the pad; the sum stays where it was, since
+ * what a percent added or taken away means, whether sums are kept for the search bar to find, a
+ * way to forget the ones kept already, and a line saying what the app is. Going back returns to the pad; the sum stays where it was, since
  * the pads keep their own state.
  */
 @Composable
-fun SettingsScreen(history: HistoryStore, onBack: () -> Unit) {
+fun SettingsScreen(history: HistoryStore, preferences: Preferences, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Scaffold(
         topBar = {
@@ -63,6 +65,23 @@ fun SettingsScreen(history: HistoryStore, onBack: () -> Unit) {
             contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(SEGMENT_GAP),
         ) {
+            item(key = "sums-header") { SectionHeader(stringResource(R.string.settings_sums)) }
+            item(key = "percent") {
+                val ofBefore = preferences.percent == PercentMode.OfBefore
+                val choose: (Boolean) -> Unit = { on ->
+                    preferences.choosePercent(if (on) PercentMode.OfBefore else PercentMode.Hundredth)
+                }
+                ListRow(
+                    icon = Icons.Outlined.Percent,
+                    title = stringResource(R.string.settings_percent),
+                    summary = stringResource(if (ofBefore) R.string.settings_percent_on else R.string.settings_percent_off),
+                    shape = segmentShape(0, 1),
+                    onClick = { choose(!ofBefore) },
+                    trailing = { Switch(checked = ofBefore, onCheckedChange = choose) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+
             item(key = "history-header") { SectionHeader(stringResource(R.string.settings_history)) }
             item(key = "keep") {
                 ListRow(

@@ -9,6 +9,7 @@ import app.roll.calculator.calc.AngleUnit
 import app.roll.calculator.calc.CalculationException
 import app.roll.calculator.calc.Evaluator
 import app.roll.calculator.calc.Numbers
+import app.roll.calculator.calc.PercentMode
 import app.roll.calculator.calc.Problem
 
 /**
@@ -37,6 +38,10 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     var angles by mutableStateOf(angles)
         private set
 
+    /** What a percent added or taken away means; the screen sets it from the settings page. */
+    var percent by mutableStateOf(PercentMode.OfBefore)
+        private set
+
     /** Where finished sums go; set by the screen, so this class needs no storage of its own. */
     var keeper: SumKeeper? = null
 
@@ -56,6 +61,13 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     /** Switches the angle unit and works the sum out again, since the answer changes with it. */
     fun toggleAngles() {
         angles = if (angles == AngleUnit.Degrees) AngleUnit.Radians else AngleUnit.Degrees
+        preview()
+    }
+
+    /** Switches what a percent added or taken away means, and works the sum out again with it. */
+    fun usePercent(mode: PercentMode) {
+        if (mode == percent) return
+        percent = mode
         preview()
     }
 
@@ -93,7 +105,7 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             return
         }
         try {
-            result = Numbers.format(Evaluator.evaluate(expression, angles))
+            result = Numbers.format(Evaluator.evaluate(expression, angles, percent))
             problem = null
             answered = true
             keeper?.keep(expression, result)
@@ -139,7 +151,7 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             return
         }
         try {
-            result = Numbers.format(Evaluator.evaluate(expression, angles))
+            result = Numbers.format(Evaluator.evaluate(expression, angles, percent))
             problem = null
         } catch (refused: CalculationException) {
             // A half-typed sum is normal, so only real mistakes get a sentence.

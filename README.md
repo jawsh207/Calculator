@@ -46,7 +46,9 @@ screen before it.
   and `tan` at a right angle — 90°, or π/2 in radians — says it has no answer instead of returning
   a huge number.
 - **Number beside a bracket multiplies:** `2(3+4)` is 14, `2π` is 6.283…, `3sin(30)` is 1.5.
-- **Percent:** `%` takes a hundredth, so `200×10%` is 20.
+- **Percent:** as on most phone calculators, a percent added or taken away is a share of what
+  comes before it, so `200+10%` is 220 and `200−10%` is 180; `200×10%` is 20 and `50%` alone is
+  0.5. A switch in Settings makes every percent a plain hundredth instead, so `200+10%` is 200.1.
 - **Swiping between pads:** the pads sit side by side, so a sideways swipe across the display and
   the keys slides to the pad on that side, with the bar following the finger, and the bottom bar
   isn't the only way to change it.

@@ -1,5 +1,6 @@
 package app.roll.calculator.ui
 
+import app.roll.calculator.calc.PercentMode
 import app.roll.calculator.calc.Problem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -171,6 +172,17 @@ class CalculatorStateTest {
         // With nothing before it to work on, an operator does nothing.
         assertEquals("(-", Pad().tap(Layout.Scientific, "(", "−", "×").state.expression)
         assertEquals("-", Pad().tap(Layout.Basic, "−", "+").state.expression)
+    }
+    @Test
+    fun `the percent key works out tax and discounts, and the setting switches it`() {
+        val pad = Pad().tap(Layout.Basic, "2", "0", "0", "+", "1", "0", "%")
+        assertEquals("220", pad.state.result)
+        // Switching the setting works the sum on the display out again.
+        pad.state.usePercent(PercentMode.Hundredth)
+        assertEquals("200.1", pad.state.result)
+        pad.tap(Layout.Basic, "=")
+        assertEquals(listOf("200+10%" to "200.1"), pad.kept)
+        assertEquals("180", Pad().tap(Layout.Basic, "2", "0", "0", "−", "1", "0", "%", "=").state.result)
     }
 }
 

@@ -29,9 +29,10 @@ that was there before, rather than leaving the app.
 A hundred sums are kept, newest first, in the app's own preferences, so they're still there after
 the app is closed. When there are none, or none match, the screen says so under a large icon,
 as Contacts does. The settings button in the bar opens the settings page, laid out like Contacts'
-(grouped rows under coloured headings), with one switch — whether sums are kept at all, which
-forgets the ones already kept when it's turned off — a row to clear them, and a line saying what
-the app is. Back returns to the pad, with the sum still on it. Nothing leaves the phone, and nothing is kept unless the switch
+(grouped rows under coloured headings). Under **Sums** is the percent switch described below. Under
+**History** is one switch — whether sums are kept at all, which forgets the ones already kept when
+it's turned off — and a row to clear them. Last is a line saying what the app is. Back returns to
+the pad, with the sum still on it. Nothing leaves the phone, and nothing is kept unless the switch
 says so.
 
 ## The display
@@ -70,7 +71,13 @@ Two more rules worth knowing:
 
 - A minus before a power belongs to the answer, not the number: `-3^2` is −9, while `(-3)^2` is
   9. A power may carry its own minus: `2^-2` is 0.25.
-- A percent sign takes a hundredth of what it follows: `50%` is 0.5, and `200×10%` is 20.
+- A percent sign takes a hundredth of what it follows: `50%` is 0.5, and `200×10%` is 20. A
+  percent added or taken away is a share of everything before it, as on most phone calculators:
+  `200+10%` is 220 (adding tax), `200−10%` is 180 (a discount), and `2×3+10%` is 6.6. That only
+  happens when the percent stands alone after the `+` or `−`; in brackets, `200+(10%)`, or worked
+  into something else, `200+10%×2`, it is just a hundredth. The **Percent of the number before**
+  switch in Settings turns this off, so every percent is a hundredth and `200+10%` is 200.1. A
+  percent after a function belongs to its answer: `sin(30)%` is a hundredth of sin 30°.
 
 `sin`, `cos` and `tan` read their angle in degrees unless the DEG/RAD chip on the scientific
 keypad says otherwise; the answer changes with it, so the sum is worked out again when it's
@@ -130,7 +137,8 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 | Drawing the keys and their colours | `ui/Keypad.kt` |
 | The search bar, the settings button, the two-pane wide layout and the bottom bar | `ui/CalculatorApp.kt`, `ui/SearchPill.kt` |
 | Keeping sums so the search bar can find them, and drawing that list | `ui/History.kt`, `ui/HistoryList.kt` |
-| The settings page: keeping history on or off, and clearing it | `ui/Settings.kt` |
+| The settings page: the percent switch, keeping history on or off, and clearing it | `ui/Settings.kt` |
+| Remembering the percent choice between visits | `ui/Preferences.kt` |
 | The grouped rows, section headings and empty state shared with Contacts' look | `ui/Lists.kt` |
 | Wallpaper colours, the search bar colour, the typeface and the Material 3 Expressive theme | `ui/theme/Theme.kt` |
 | Every word the app shows | `res/values/strings.xml` |

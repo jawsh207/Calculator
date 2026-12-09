@@ -83,4 +83,41 @@ class EvaluatorTest {
         assertEquals(Problem.UnknownSymbol, problem("2#3"))
         assertEquals(Problem.NothingTyped, problem("   "))
     }
+    @Test
+    fun `a percent added or taken away is a share of what comes before it`() {
+        assertEquals(220.0, value("200+10%"), 1e-12)
+        assertEquals(180.0, value("200-10%"), 1e-12)
+        assertEquals(180.0, value("200+-10%"), 1e-12)
+        // A share of everything before it, step by step: 50+50% is 75, and 10% more is 82.5.
+        assertEquals(82.5, value("50+50%+10%"), 1e-12)
+        // Everything before the plus counts, so here it is 10% of 2*3.
+        assertEquals(6.6, value("2*3+10%"), 1e-12)
+        assertEquals(220.0, value("200+(5+5)%"), 1e-12)
+        assertEquals(220.0, value("(200+10%)"), 1e-12)
+        // Multiplying by a percent, or a percent on its own, is the same either way.
+        assertEquals(20.0, value("200*10%"), 1e-12)
+        assertEquals(0.5, value("50%"), 1e-12)
+    }
+
+    @Test
+    fun `a percent that is part of a bigger term is only a hundredth`() {
+        // Brackets round the percent, or anything worked into it, make it a number like any other.
+        assertEquals(200.1, value("200+(10%)"), 1e-12)
+        assertEquals(200.2, value("200+10%*2"), 1e-12)
+        assertEquals(200.2, value("200+2*10%"), 1e-12)
+        assertEquals(200.2, value("200+2(10%)"), 1e-12)
+        assertEquals(200.01, value("200+10%^2"), 1e-12)
+        assertEquals(200.5, value("200+sin(30)%*100"), 1e-12)
+        // The percent belongs to the sine, not its angle: a hundredth of sin 30°, not sin 0.3°.
+        assertEquals(0.005, value("sin(30)%"), 1e-12)
+    }
+
+    @Test
+    fun `the hundredth rule reads every percent as a hundredth`() {
+        val strict = { expression: String -> Evaluator.evaluate(expression, percent = PercentMode.Hundredth) }
+        assertEquals(200.1, strict("200+10%"), 1e-12)
+        assertEquals(199.9, strict("200-10%"), 1e-12)
+        assertEquals(20.0, strict("200*10%"), 1e-12)
+        assertEquals(105.0, strict("100*(1+5%)"), 1e-12)
+    }
 }

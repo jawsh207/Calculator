@@ -73,6 +73,7 @@ fun CalculatorApp() {
     val programmer = rememberSaveable(saver = ProgrammerState.Saver) { ProgrammerState() }
     val context = LocalContext.current
     val history = remember(context) { HistoryStore(context) }
+    val preferences = remember(context) { Preferences(context) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -87,6 +88,9 @@ fun CalculatorApp() {
         state.keeper = SumKeeper { sum, answer -> history.record(sum, answer, layout.name) }
         programmer.keeper = SumKeeper { sum, answer -> history.record(sum, answer, Layout.Programmer.name) }
     }
+
+    // The percent choice on the settings page decides how the pads read a percent.
+    LaunchedEffect(preferences.percent) { state.usePercent(preferences.percent) }
 
     val browsing = searching || query.isNotEmpty()
 
@@ -110,7 +114,7 @@ fun CalculatorApp() {
     // Settings is a page of its own, as in Contacts, so it takes the whole screen while it's open.
     // The pads' sums live in their saved state above, so they are still there on the way back.
     if (settingsOpen) {
-        SettingsScreen(history, onBack = { settingsOpen = false })
+        SettingsScreen(history, preferences, onBack = { settingsOpen = false })
         return
     }
 

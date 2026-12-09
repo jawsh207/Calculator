@@ -15,6 +15,18 @@ import kotlin.math.tan
 /** Which unit sin, cos and tan take their angle in. */
 enum class AngleUnit { Degrees, Radians }
 
+/** What a percent added or taken away means. Either way, 50% on its own is 0.5. */
+enum class PercentMode {
+    /**
+     * As on most phone calculators: a percent added or taken away is a share of what comes
+     * before it, so 200+10% is 220 and 200-10% is 180, the way tax and discounts are worked out.
+     */
+    OfBefore,
+
+    /** As in maths and spreadsheets: a percent is always a hundredth, so 200+10% is 200.1. */
+    Hundredth,
+}
+
 /**
  * Why a sum can't be worked out. The screens turn these into sentences, so the working-out code
  * holds no words of its own. [Unfinished] is the everyday one: a sum is half-typed most of the
@@ -60,7 +72,9 @@ class CalculationException(val problem: Problem) : Exception(problem.name)
  * Reads a typed sum and works it out in the order arithmetic expects: brackets first, then
  * powers, then multiplication and division (and a number written beside a bracket, as in `2(3)`),
  * then addition and subtraction. A minus before the sum negates its answer, so `-3^2` is -9 while
- * `(-3)^2` is 9, and powers are worked out right to left, so `2^3^2` is 512.
+ * `(-3)^2` is 9, and powers are worked out right to left, so `2^3^2` is 512. A percent sign takes
+ * a hundredth, except that with [PercentMode.OfBefore] a percent added or taken away is a share of
+ * what comes before it: `200+10%` is 220.
  *
  * Everything is in plain Kotlin with no Android types, so the whole thing is unit tested on the
  * computer (app/src/test) rather than on a phone.
@@ -69,12 +83,17 @@ object Evaluator {
 
     /**
      * Works out [text], for example "2+3*4". [angles] decides the unit sin, cos and tan read
-     * their angle in. Throws [CalculationException] if the sum can't be worked out.
+     * their angle in, and [percent] what a percent added or taken away means. Throws
+     * [CalculationException] if the sum can't be worked out.
      */
-    fun evaluate(text: String, angles: AngleUnit = AngleUnit.Degrees): Double {
+    fun evaluate(
+        text: String,
+        angles: AngleUnit = AngleUnit.Degrees,
+        percent: PercentMode = PercentMode.OfBefore,
+    ): Double {
         val tokens = tokenize(text)
         if (tokens.isEmpty()) throw CalculationException(Problem.NothingTyped)
-        return Parser(tokens, angles).sum()
+        return Parser(tokens, angles, percent).sum()
     }
 
     /** One piece of a typed sum. */
@@ -179,7 +198,11 @@ object Evaluator {
      * way is what gives the right order of operations without any precedence table to keep in
      * step with the keypad.
      */
-    private class Parser(private val tokens: List<Token>, private val angles: AngleUnit) {
+    private class Parser(
+        private val tokens: List<Token>,
+        private val angles: AngleUnit,
+        private val percent: PercentMode,
+    ) {
         private var at = 0
 
         /** The whole sum. Anything left over after it is a mistake. */
@@ -189,22 +212,61 @@ object Evaluator {
             return limited(value)
         }
 
-        /** Addition and subtraction, the loosest binding, left to right. */
+        /**
+         * Addition and subtraction, the loosest binding, left to right. With
+         * [PercentMode.OfBefore], a term that is only a percent (10%, -10% or (5+5)%, but not
+         * 10%*2 or (10%)) is a share of everything before it: 200+10% adds 10% of 200.
+         */
         private fun expression(): Double {
             var value = term()
             while (true) {
                 val token = peek()
-                if (token is Token.Symbol && token.symbol == '+') {
+                if (token is Token.Symbol && (token.symbol == '+' || token.symbol == '-')) {
                     at++
-                    value += term()
-                } else if (token is Token.Symbol && token.symbol == '-') {
-                    at++
-                    value -= term()
+                    val start = at
+                    var amount = term()
+                    if (percent == PercentMode.OfBefore && onlyPercent(start)) amount *= value
+                    if (token.symbol == '+') value += amount else value -= amount
                 } else {
                     return value
                 }
             }
         }
+
+        /**
+         * True when the term read from [start] up to here is a single value ending in a percent
+         * sign. A term of one value has no * or / and nothing written beside it, so the only
+         * symbols it can hold outside brackets and function arguments are signs in front, a
+         * power, and the percents at its end.
+         */
+        private fun onlyPercent(start: Int): Boolean {
+            val last = tokens[at - 1]
+            if (last !is Token.Symbol || last.symbol != '%') return false
+            var depth = 0
+            var previous: Token? = null
+            for (index in start until at) {
+                val token = tokens[index]
+                when {
+                    token == Token.Open -> depth++
+                    token == Token.Close -> depth--
+                    depth > 0 -> {}
+                    token is Token.Symbol && (token.symbol == '*' || token.symbol == '/' || token.symbol == '^') ->
+                        return false
+                    // A value straight after a finished value is multiplied in (2(3), 10%2).
+                    startsValue(token) && previous != null && endsValue(previous) -> return false
+                }
+                previous = token
+            }
+            return true
+        }
+
+        /** True when [token] can begin a value, which is what makes "2(3)" a product. */
+        private fun startsValue(token: Token): Boolean =
+            token is Token.Number || token is Token.Function || token == Token.Open
+
+        /** True when [token] can end a value: a number, a closing bracket or a percent sign. */
+        private fun endsValue(token: Token): Boolean =
+            token is Token.Number || token == Token.Close || (token is Token.Symbol && token.symbol == '%')
 
         /**
          * Multiplication and division, left to right. A number or bracket written straight after
@@ -290,10 +352,11 @@ object Evaluator {
 
         /**
          * Works out [name] of the value after it. The argument is read as a single value, so
-         * "sin(30)^2" squares the sine rather than the angle.
+         * "sin(30)^2" squares the sine rather than the angle, and "sin(30)%" is a hundredth of
+         * the sine rather than the sine of 0.3°.
          */
         private fun function(name: String): Double {
-            val argument = postfix()
+            val argument = primary()
             return when (name) {
                 "sin" -> limited(sin(radians(argument)))
                 "cos" -> limited(cos(radians(argument)))
