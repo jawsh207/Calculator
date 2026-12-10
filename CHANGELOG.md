@@ -2,6 +2,36 @@
 
 What changed in each release, newest first. Each section becomes that release's notes.
 
+## 0.2.0
+
+### Answers you can trust
+- Sums are worked out in decimal, as other phone calculators do, so `0.1+0.2−0.3` is 0 and `sin(180)` is 0, not a tiny leftover like 1.2E−16.
+- Continuing after `=` keeps every digit of the answer behind the ones shown: `1÷3=` then `×3=` is exactly 1.
+- A negative answer raised to a power is bracketed, so −5 squared is 25, not −25.
+- `ln` and `log` stay accurate for numbers very close to 1 and for numbers far too big or small to show.
+- Huge angles are worked out correctly and instantly, and an over-deep sum says so instead of closing the app.
+
+### Percent
+- A percent added or taken away is now a share of what comes before it, as on most phone calculators: `200+10%` is 220 and `200−10%` is 180. `200×10%` is still 20.
+- A new switch in Settings goes back to every percent being a plain hundredth.
+
+### Typing
+- Keys that could only leave a sum you can't finish now do nothing: an operator at the start, a `)` with no bracket open, a second operator after the first (it replaces it instead).
+- A point on its own, as in `2+.`, waits for its digits rather than calling it a mistake.
+- The answer is grouped in thousands and uses a proper minus sign, like the sum above it.
+- A sum recalled from the history comes back in the DEG/RAD it was worked out in.
+
+### Programmer
+- Negative numbers show their 64 bits in hex, octal and binary, as on other programmer calculators: −1 is `FFFF FFFF FFFF FFFF`. Decimal keeps the minus sign.
+- Answers are grouped for reading, and a long binary wraps onto a few lines instead of being cut off.
+- Digits the chosen base doesn't have are greyed out, and digits stop at 64 bits.
+- `NOT` straight after `=` applies to the answer, and `2(3)` multiplies as on the other pads.
+- Shifting by 64 or more moves every bit out, so `1<<64` is 0.
+- A sum recalled from the history comes back in the base it was typed in.
+
+### Look
+- The search bar, history and settings now match Contacts and Dialtone: a white search bar in light mode, grouped history cards, and a full settings page.
+
 ## 0.1.0
 
 ### First release
