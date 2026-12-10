@@ -50,8 +50,8 @@ Two lines and a bottom line:
   exponent, like `1.5E12`.
 - **A sentence**, when the sum can't be worked out: dividing by zero, the root of a negative
   number, logarithms of zero, `tan` at a right angle, a bracket left open, or brackets and signs
-nested hundreds deep (the calculator stops there rather than run out of room and close). While a sum is merely half-typed
-  (`2+`), no sentence appears, because that isn't a mistake.
+  nested hundreds deep (the calculator stops there rather than run out of room and close). While a
+  sum is merely half-typed (`2+`), no sentence appears, because that isn't a mistake.
 
 After `=`, pressing an operator carries the answer on into a new sum; pressing a digit starts a
 fresh one. The sum line shows the answer as it was on screen, but behind it the answer is carried
