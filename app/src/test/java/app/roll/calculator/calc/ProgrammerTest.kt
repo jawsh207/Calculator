@@ -41,7 +41,11 @@ class ProgrammerTest {
         assertEquals("FF", Programmer.format(255, Base.Hex))
         assertEquals("377", Programmer.format(255, Base.Oct))
         assertEquals("1010", Programmer.format(10, Base.Bin))
-        assertEquals("-1", Programmer.format(-1, Base.Hex))
+        // Hex, octal and binary show all 64 bits of a negative number; decimal is signed.
+        assertEquals("FFFFFFFFFFFFFFFF", Programmer.format(-1, Base.Hex))
+        assertEquals("1777777777777777777777", Programmer.format(-1, Base.Oct))
+        assertEquals("1".repeat(64), Programmer.format(-1, Base.Bin))
+        assertEquals("-1", Programmer.format(-1, Base.Dec))
         assertEquals("0", Programmer.format(0, Base.Bin))
     }
 
@@ -96,5 +100,27 @@ class ProgrammerTest {
         assertEquals(6L, Programmer.evaluate("2(3)", Base.Dec))
         assertEquals(10L, Programmer.evaluate("(2+3)2", Base.Dec))
         assertEquals(0x1EL, Programmer.evaluate("F(1+1)", Base.Hex))
+    }
+
+    @Test
+    fun `answers are grouped for reading`() {
+        assertEquals("FFFF FFFF FFFF FFFF", Programmer.grouped("FFFFFFFFFFFFFFFF", Base.Hex))
+        assertEquals("1 0000", Programmer.grouped("10000", Base.Bin))
+        assertEquals("1 777", Programmer.grouped("1777", Base.Oct))
+        assertEquals("-1,234,567", Programmer.grouped("-1234567", Base.Dec))
+        assertEquals("FF", Programmer.grouped("FF", Base.Hex))
+    }
+
+    @Test
+    fun `a shift of the whole width moves every bit out`() {
+        assertEquals(0L, Programmer.evaluate("1<<64", Base.Dec))
+        assertEquals(0L, Programmer.evaluate("1<<100", Base.Dec))
+        assertEquals(0L, Programmer.evaluate("8>>64", Base.Dec))
+        // A right shift keeps the sign, so a negative number ends as all ones.
+        assertEquals(-1L, Programmer.evaluate("-8>>64", Base.Dec))
+        assertEquals(-4L, Programmer.evaluate("-8>>1", Base.Dec))
+        // A negative count shifts the other way.
+        assertEquals(4L, Programmer.evaluate("1<<-2*-1", Base.Dec))
+        assertEquals(2L, Programmer.evaluate("8<<(0-2)", Base.Dec))
     }
 }

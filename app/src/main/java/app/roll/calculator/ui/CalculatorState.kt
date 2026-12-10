@@ -10,7 +10,7 @@ import app.roll.calculator.calc.CalculationException
 import app.roll.calculator.calc.Evaluator
 import app.roll.calculator.calc.Numbers
 import app.roll.calculator.calc.PercentMode
-import app.roll.calculator.calc.exact
+import app.roll.calculator.calc.exactText
 import app.roll.calculator.calc.Problem
 
 /**
@@ -49,8 +49,17 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     /** True just after "=", so a digit starts a new sum and an operator carries this answer on. */
     private var answered by mutableStateOf(false)
 
-    /** The answer "=" gave, unrounded, which is what an operator carries on. */
-    private var answerValue = 0.0
+    /** The answer "=" gave, to every digit it was worked out to, which an operator carries on. */
+    private var answerExact = "0"
+
+    /**
+     * The carried answer at the start of [expression] as the screen shows it (rounded, as the
+     * answer was shown) and as it is worked out with ([carriedExact], every digit), so 1÷3 then
+     * ×3 is exactly 1 while the sum still reads 0.333333333333×3. Null once nothing is carried, or
+     * once Delete has eaten into it and what's left is just the digits on screen.
+     */
+    private var carriedShown: String? = null
+    private var carriedExact: String? = null
 
     /** Does what [key] does. Every tap comes through here. */
     fun press(key: CalcKey) {
@@ -81,6 +90,8 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
         result = "0"
         problem = null
         answered = false
+        carriedShown = null
+        carriedExact = null
     }
 
     /** Puts a sum from the history back on the display, as it was left. */
@@ -99,7 +110,26 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
         }
         if (expression.isEmpty()) return
         expression = withoutLastKey(expression)
+        // Once Delete reaches the carried answer, the digits on screen are what's left of it.
+        if (carriedShown?.let { expression.startsWith(it) } != true) {
+            carriedShown = null
+            carriedExact = null
+        }
         preview()
+    }
+
+    /**
+     * [expression] as it is worked out: the same, except that a carried answer at its start is
+     * read with every digit rather than as rounded on screen.
+     */
+    private fun workedOut(): String {
+        val shown = carriedShown
+        val exact = carriedExact
+        return if (shown != null && exact != null && expression.startsWith(shown)) {
+            exact + expression.substring(shown.length)
+        } else {
+            expression
+        }
     }
 
     /** Works the sum out for good; an operator pressed next carries the answer on. */
@@ -109,8 +139,9 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             return
         }
         try {
-            answerValue = Evaluator.evaluate(expression, angles, percent)
-            result = Numbers.format(answerValue)
+            val sum = workedOut()
+            result = Numbers.format(Evaluator.evaluate(sum, angles, percent))
+            answerExact = exactText(Evaluator.exactly(sum, angles, percent))
             problem = null
             answered = true
             keeper?.keep(expression, result)
@@ -127,12 +158,23 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     private fun insert(typed: String) {
         // An operator right after "=" carries the answer on; anything else starts afresh.
         val carrying = answered && problem == null && typed.length == 1 && typed[0] in "+-*/^%"
-        val start = when {
-            carrying -> carried(answerValue, typed)
-            answered -> ""
-            else -> expression
+        if (carrying) {
+            // A negative answer raised to a power goes in brackets: a minus in front binds looser
+            // than ^, so -5^2 is -25, while the answer -5 squared is 25.
+            val bracketed = typed == "^" && result.startsWith("-")
+            val shown = if (bracketed) "($result)" else result
+            val exact = if (bracketed) "($answerExact)" else answerExact
+            expression = typedOnto(shown, typed) ?: return
+            carriedShown = shown
+            carriedExact = exact
+        } else {
+            val start = if (answered) "" else expression
+            expression = typedOnto(start, typed) ?: return
+            if (answered) {
+                carriedShown = null
+                carriedExact = null
+            }
         }
-        expression = typedOnto(start, typed) ?: return
         answered = false
         preview()
     }
@@ -145,7 +187,7 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
             return
         }
         try {
-            result = Numbers.format(Evaluator.evaluate(expression, angles, percent))
+            result = Numbers.format(Evaluator.evaluate(workedOut(), angles, percent))
             problem = null
         } catch (refused: CalculationException) {
             // A half-typed sum is normal, so only real mistakes get a sentence.
@@ -156,17 +198,6 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
     companion object {
         /** The operators that sit between two numbers, which a second one pressed replaces. */
         private const val OPERATORS = "+-*/^"
-
-        /**
-         * [answer] as the start of a new sum carried on with [typed], written with every digit
-         * it has (see [exact]) so carrying on doesn't round it. A negative answer raised to a
-         * power goes in brackets: a minus in front binds looser than ^, so -5^2 is -25, while the
-         * answer -5 squared is 25.
-         */
-        private fun carried(answer: Double, typed: String): String {
-            val text = exact(answer)
-            return if (typed == "^" && text.startsWith("-")) "($text)" else text
-        }
 
         /**
          * [text] with [typed] put on the end, or null when that key can't go there because no
@@ -230,7 +261,9 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
                     state.problem?.name.orEmpty(),
                     state.angles.name,
                     state.answered.toString(),
-                    state.answerValue.toString(),
+                    state.answerExact,
+                    state.carriedShown.orEmpty(),
+                    state.carriedExact.orEmpty(),
                 )
             },
             restore = { parts ->
@@ -240,8 +273,10 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
                     problem = parts[2].takeIf { it.isNotEmpty() }
                         ?.let { name -> Problem.entries.firstOrNull { it.name == name } }
                     answered = parts[4].toBoolean()
-                    // A save from before the unrounded answer was kept falls back to the shown one.
-                    answerValue = parts.getOrNull(5)?.toDoubleOrNull() ?: parts[1].toDoubleOrNull() ?: 0.0
+                    // A save from before these were kept falls back to the answer as shown.
+                    answerExact = parts.getOrNull(5)?.takeIf { it.isNotEmpty() } ?: parts[1]
+                    carriedShown = parts.getOrNull(6)?.takeIf { it.isNotEmpty() }
+                    carriedExact = parts.getOrNull(7)?.takeIf { it.isNotEmpty() }
                 }
             },
         )

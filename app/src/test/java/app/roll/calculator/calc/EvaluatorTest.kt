@@ -123,4 +123,35 @@ class EvaluatorTest {
         assertEquals(20.0, strict("200*10%"), 1e-12)
         assertEquals(105.0, strict("100*(1+5%)"), 1e-12)
     }
+
+    @Test
+    fun `sums are worked out in decimal, so they come out as written`() {
+        assertEquals("0", Numbers.format(value("0.1+0.2-0.3")))
+        assertEquals("0.3", Numbers.format(value("0.1+0.2")))
+        assertEquals("1E-13", Numbers.format(value("1.0000000000001-1")))
+        assertEquals("0.01", Numbers.format(value("0.1^2")))
+        assertEquals("1", Numbers.format(value("1/3*3")))
+        assertEquals("4", Numbers.format(value("sqrt(16)")))
+        assertEquals("2", Numbers.format(value("sqrt(2)^2")))
+        // A whole power of a decimal is exact too; a fractional one is a close Double.
+        assertEquals("1.21", Numbers.format(value("1.1^2")))
+        assertEquals("2", Numbers.format(value("8^(1/3)")))
+    }
+
+    @Test
+    fun `whole quarter turns give exact answers`() {
+        for ((sum, answer) in listOf(
+            "sin(180)" to "0", "sin(360)" to "0", "cos(90)" to "0", "cos(270)" to "0", "cos(-90)" to "0",
+            "tan(180)" to "0", "sin(90)" to "1", "sin(270)" to "-1", "cos(180)" to "-1", "sin(-90)" to "-1",
+            "sin(30)" to "0.5", "cos(60)" to "0.5", "tan(45)" to "1", "sin(450)" to "1",
+        )) assertEquals(sum, answer, Numbers.format(value(sum)))
+        for ((sum, answer) in listOf("sin(π)" to "0", "cos(π/2)" to "0", "tan(π)" to "0", "sin(3π/2)" to "-1", "cos(2π)" to "1")) {
+            assertEquals("$sum rad", answer, Numbers.format(value(sum, AngleUnit.Radians)))
+        }
+        // π/2 typed out to a Double's 16 digits is still a right angle.
+        assertEquals(Problem.TanUndefined, problem("tan(1.5707963267948966)", AngleUnit.Radians))
+        // A huge angle in degrees is brought within one turn exactly first: 1E20 is 280 more than
+        // a whole number of turns.
+        assertEquals(Numbers.format(value("sin(280)")), Numbers.format(value("sin(1E20)")))
+    }
 }

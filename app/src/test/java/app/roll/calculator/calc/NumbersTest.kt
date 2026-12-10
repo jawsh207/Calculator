@@ -47,17 +47,13 @@ class NumbersTest {
     }
 
     @Test
-    fun `an answer carried on keeps every digit it has`() {
-        // Shown rounded, carried exactly: a third reads back as exactly the same number.
-        assertEquals("0.333333333333", Numbers.format(1.0 / 3))
-        assertEquals(1.0 / 3, exact(1.0 / 3).toDouble(), 0.0)
-        // A tidy answer is carried just as it was shown.
-        assertEquals("220", exact(220.0))
-        assertEquals("0.5", exact(0.5))
-        val r = java.util.Random(5)
-        repeat(20000) {
-            val v = r.nextDouble() * Math.pow(10.0, r.nextInt(600) - 300.0) * (if (r.nextBoolean()) 1 else -1)
-            assertEquals(v, Evaluator.evaluate(exact(v)), 0.0)
-        }
+    fun `an answer carried on is written with every digit and reads back the same`() {
+        val third = Evaluator.exactly("1/3")
+        assertEquals("0.3333333333333333333333333333333333", exactText(third))
+        assertEquals(third, Evaluator.exactly(exactText(third)))
+        assertEquals("220", exactText(Evaluator.exactly("200+10%")))
+        assertEquals("1.5E-12", exactText(Evaluator.exactly("1.5/1E12")))
+        assertEquals("2.5E15", exactText(Evaluator.exactly("2.5E15")))
+        assertEquals("0", exactText(Evaluator.exactly("0.1+0.2-0.3")))
     }
 }

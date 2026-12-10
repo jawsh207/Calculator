@@ -25,7 +25,8 @@ import app.roll.calculator.calc.Programmer
 
 /**
  * The programmer display: the sum across the top, the answer in the chosen base in the largest
- * type that fits, and a card with the same answer written in all four bases, which is what the pad
+ * type that fits (grouped for reading, and wrapping onto a few lines when it's a long binary), and
+ * a card with the same answer written in all four bases, which is what the pad
  * is for. The base being typed in is picked out in the colour, so it's plain which one the digits
  * belong to.
  */
@@ -45,18 +46,22 @@ fun ProgrammerDisplay(state: ProgrammerState, modifier: Modifier = Modifier) {
             textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
         )
-        // The answer shrinks as it gets longer, so a long binary stays on one line.
+        // Grouped for reading (FFFF FFFF, 1,000), with a proper minus sign as the sum has.
+        val answer = drawn(Programmer.grouped(state.result, state.base))
+        // The answer shrinks as it gets longer; all 64 binary digits wrap onto a few lines at the
+        // gaps between groups rather than being cut off.
         val answerStyle = when {
-            state.result.length <= 9 -> MaterialTheme.typography.displayMedium
-            state.result.length <= 13 -> MaterialTheme.typography.displaySmall
-            else -> MaterialTheme.typography.headlineMedium
+            answer.length <= 9 -> MaterialTheme.typography.displayMedium
+            answer.length <= 13 -> MaterialTheme.typography.displaySmall
+            answer.length <= 22 -> MaterialTheme.typography.headlineMedium
+            answer.length <= 40 -> MaterialTheme.typography.titleLarge
+            else -> MaterialTheme.typography.titleMedium
         }
         Text(
-            // A negative answer gets a proper minus sign, as the sum does.
-            text = drawn(state.result),
+            text = answer,
             style = answerStyle,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth(),
@@ -101,15 +106,18 @@ private fun Bases(state: ProgrammerState) {
                         },
                         modifier = Modifier.width(52.dp),
                     )
+                    val written = drawn(Programmer.grouped(Programmer.format(state.value, base), base))
                     Text(
-                        text = Programmer.format(state.value, base),
-                        style = MaterialTheme.typography.titleSmall,
+                        text = written,
+                        // A long binary is set smaller and wraps onto a second line at a gap
+                        // between groups, so every bit is shown rather than cut off.
+                        style = if (written.length > 40) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
                         color = if (chosen) {
                             MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f),

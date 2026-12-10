@@ -141,8 +141,8 @@ class ProgrammerStateTest {
     fun `sixty four bits wrap round rather than refusing`() {
         val pad = Pad().tap("HEX")
         pad.tap(*Array(16) { "F" })
-        // FFFFFFFFFFFFFFFF is all sixty-four bits set, which reads as -1.
-        assertEquals("-1", pad.state.result)
+        // FFFFFFFFFFFFFFFF is all sixty-four bits set: -1, shown in hex as its bits.
+        assertEquals("FFFFFFFFFFFFFFFF", pad.state.result)
         assertEquals(-1L, pad.state.value)
         // Adding one more wraps round to zero rather than refusing to answer.
         pad.tap("+", "1", "=")
@@ -191,6 +191,16 @@ class ProgrammerStateTest {
         assertEquals("5<<", Pad().tap("5", "XOR", "<<").state.expression)
         assertEquals("5&~", Pad().tap("5", "AND", "NOT").state.expression)
         assertEquals("5|", Pad().tap("5", "AND", "NOT", "OR").state.expression)
+    }
+
+    @Test
+    fun `a negative answer in hex carries on as its bits`() {
+        val pad = Pad().tap("HEX", "0", "−", "1", "=")
+        assertEquals("FFFFFFFFFFFFFFFF", pad.state.result)
+        assertEquals("0", pad.tap("+", "1", "=").state.result)
+        // NOT of all ones is zero, and the decimal pad still says -1 for all ones.
+        assertEquals("0", Pad().tap("HEX", "0", "−", "1", "=", "NOT", "=").state.result)
+        assertEquals("-1", Pad().tap("HEX", "0", "−", "1", "=", "DEC").state.result)
     }
 }
 

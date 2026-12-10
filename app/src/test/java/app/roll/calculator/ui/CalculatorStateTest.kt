@@ -193,6 +193,12 @@ class CalculatorStateTest {
         assertEquals("1", third.state.result)
         val nothing = Pad().tap(Layout.Basic, "2", "÷", "3", "=", "−", "2", "÷", "3", "=")
         assertEquals("0", nothing.state.result)
+        // The sum shows the answer as it was shown, though every digit is carried.
+        assertEquals("0.333333333333*3", third.state.expression)
+        // Delete into the carried answer, and what's left is the digits on screen.
+        val nibbled = Pad().tap(Layout.Basic, "1", "÷", "3", "=", "×", "⌫", "⌫")
+        assertEquals("0.33333333333", nibbled.state.expression)
+        assertEquals("0.33333333333", nibbled.state.result)
     }
 
     @Test

@@ -39,6 +39,8 @@ screen before it.
 
 - **Order of operations:** `2+3×4` is 14, `2^3^2` is 512 (right to left), `10−2−3` is 5 (left to
   right), and `−3^2` is −9 while `(−3)^2` is 9.
+- **Decimal arithmetic:** sums are worked out in decimal to 34 digits, as phone calculators do, so
+  `0.1+0.2−0.3` is 0 and `sin(180)` is 0, not a tiny leftover like 1.2E−16.
 - **Live answer:** the answer is worked out again after every key, so the display shows what the
   sum is worth as it's typed, not only after `=`.
 - **Functions:** `sin`, `cos`, `tan`, `ln`, `log`, `√` and powers, plus the constants `π` and `e`.
@@ -53,7 +55,7 @@ screen before it.
   the keys slides to the pad on that side, with the bar following the finger, and the bottom bar
   isn't the only way to change it.
 - **Continuing after `=`:** an operator carries the answer on, a digit starts a new sum. The
-  answer carries on unrounded, so `1÷3=` then `×3=` is exactly 1. A negative answer carried on with
+  answer carries on unrounded behind the digits shown, so `1÷3=` then `×3=` is exactly 1. A negative answer carried on with
   `^` is bracketed, so −5 squared is 25, and `NOT` applies to the answer.
 - **No dead ends:** a key that could only leave a sum nothing typed afterwards would fix (a `)`
   with no bracket open, `×` at the start, a 65th bit) does nothing.
@@ -61,7 +63,8 @@ screen before it.
 you're typing. The order is the one C uses, so `1+2&3` is 3, and switching base rewrites the sum
 into it rather than emptying the display.
 - **Every base at once:** the programmer display shows the answer in hex, decimal, octal and binary
-at the same time.
+at the same time, grouped for reading. Hex, octal and binary show a negative number's 64 bits
+(−1 is `FFFF FFFF FFFF FFFF`), as other programmer calculators do; decimal keeps the minus sign.
 - **Delete:** takes back a whole function name at a time, so `sin(` goes in one press.
 - **Mistakes explained:** dividing by zero, the root of a negative number, logarithms of zero and
   unclosed brackets each say why, instead of leaving the display blank.

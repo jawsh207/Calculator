@@ -37,8 +37,32 @@ object Programmer {
         return Parser(tokens).sum()
     }
 
-    /** [value] written in [base], in capitals, with a minus in front when it is negative. */
-    fun format(value: Long, base: Base): String = value.toString(base.radix).uppercase()
+    /**
+     * [value] written in [base], in capitals. Decimal is signed, with a minus in front of a
+     * negative number; hex, octal and binary show all 64 bits as they are stored, the way
+     * programmer calculators do, so -1 is FFFFFFFFFFFFFFFF in hex. Both read back as the same
+     * number, since a 64-bit pattern typed in is read the same way.
+     */
+    fun format(value: Long, base: Base): String =
+        if (base == Base.Dec) value.toString() else value.toULong().toString(base.radix).uppercase()
+
+    /**
+     * [text], an answer written by [format] in [base], split into groups for reading: hex and
+     * binary in fours (a nibble each), octal in threes with spaces, and decimal in thousands with
+     * commas. Only for the screen; the answer itself is kept without them so it can be typed on.
+     */
+    fun grouped(text: String, base: Base): String {
+        val negative = text.startsWith("-")
+        val digits = if (negative) text.substring(1) else text
+        val size = if (base == Base.Hex || base == Base.Bin) 4 else 3
+        val gap = if (base == Base.Dec) "," else " "
+        val out = StringBuilder()
+        for ((index, digit) in digits.withIndex()) {
+            if (index > 0 && (digits.length - index) % size == 0) out.append(gap)
+            out.append(digit)
+        }
+        return (if (negative) "-" else "") + out
+    }
 
     /**
      * [text] with every number rewritten from [from] to [to], so switching base keeps the sum that
@@ -180,24 +204,47 @@ object Programmer {
             return value
         }
 
-        /** Shifts, left to right, taking only the six bits a 64-bit shift reads. */
+        /**
+         * Shifts, left to right. A shift of 64 or more moves every bit out, so 1<<64 is 0, rather
+         * than the machine's habit of reading only the low six bits of the count (which would make
+         * it 1<<0, 1). A negative count shifts the other way.
+         */
         private fun shift(): Long {
             var value = additive()
             while (true) {
                 when {
                     symbolIs("<<") -> {
                         at++
-                        value = value shl (additive() and 63L).toInt()
+                        value = shiftLeft(value, additive())
                     }
 
                     symbolIs(">>") -> {
                         at++
-                        value = value shr (additive() and 63L).toInt()
+                        value = shiftRight(value, additive())
                     }
 
                     else -> return value
                 }
             }
+        }
+
+        /** [value] moved [count] bits left, zeros coming in at the right. */
+        private fun shiftLeft(value: Long, count: Long): Long = when {
+            count >= 64 -> 0L
+            count <= -64 -> if (value < 0) -1L else 0L
+            count < 0 -> value shr (-count).toInt()
+            else -> value shl count.toInt()
+        }
+
+        /**
+         * [value] moved [count] bits right, keeping its sign (an arithmetic shift, as programmer
+         * calculators do by default), so a negative number stays negative and -8>>1 is -4.
+         */
+        private fun shiftRight(value: Long, count: Long): Long = when {
+            count >= 64 -> if (value < 0) -1L else 0L
+            count <= -64 -> 0L
+            count < 0 -> value shl (-count).toInt()
+            else -> value shr count.toInt()
         }
 
         /** Addition and subtraction. */

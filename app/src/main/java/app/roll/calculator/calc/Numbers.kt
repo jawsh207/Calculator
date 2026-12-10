@@ -37,23 +37,19 @@ object Numbers {
 }
 
 /**
- * [value] written with every digit it needs to read back as exactly the same number, for carrying
- * an answer on into the next sum. [Numbers.format] rounds to fit the display, and carrying that
- * rounding on is how 1÷3 then ×3 came out as 0.999999999999. The shortest writing that reads back
- * exactly is used, so a tidy answer like 220 or 0.5 is carried on just as it was shown.
+ * [value] written with every digit it was worked out to, in the spelling the evaluator reads, for
+ * carrying an answer on into the next sum unrounded (see [Evaluator.exactly]). Plain digits within
+ * the range the display writes plainly, an exponent outside it.
  */
-fun exact(value: Double): String {
-    if (!value.isFinite()) throw CalculationException(Problem.NoAnswer)
-    val shown = Numbers.format(value)
-    if (shown.toDouble() == value) return shown
-    val size = abs(value)
-    // 17 significant digits always read back as the same Double, so the loop always returns.
-    for (digits in 13..17) {
-        val rounded = BigDecimal(value).round(MathContext(digits)).stripTrailingZeros()
-        if (rounded.toDouble() != value) continue
-        return if (size >= 1e12 || size < 1e-9) rounded.toString().replace("E+", "E") else rounded.toPlainString()
+fun exactText(value: BigDecimal): String {
+    val trimmed = value.stripTrailingZeros()
+    if (trimmed.signum() == 0) return "0"
+    val size = trimmed.abs()
+    return if (size >= BigDecimal("1E12") || size < BigDecimal("1E-9")) {
+        trimmed.toString().replace("E+", "E")
+    } else {
+        trimmed.toPlainString()
     }
-    return BigDecimal(value).toString()
 }
 
 /**

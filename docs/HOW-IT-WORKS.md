@@ -50,8 +50,9 @@ Two lines and a bottom line:
   (`2+`), no sentence appears, because that isn't a mistake.
 
 After `=`, pressing an operator carries the answer on into a new sum; pressing a digit starts a
-fresh one. The answer is carried on with every digit it really has, not the twelve on show, so
-`1÷3=` then `×3=` is exactly 1; the sum line shows those extra digits. A negative answer carried on
+fresh one. The sum line shows the answer as it was on screen, but behind it the answer is carried
+on with every digit it was worked out to, so `1÷3=` then `×3=` is exactly 1 and `2÷3=` then
+`−2÷3=` is exactly 0. Deleting into the carried answer leaves just the digits on screen. A negative answer carried on
 with `^` goes in brackets, so −5 squared is 25 rather than −25, and `NOT` on the programmer pad goes
 in front of the answer, so it flips the answer's bits.
 
@@ -66,6 +67,11 @@ point standing on its own. A point on its own at the end (`2+.`) is waited for r
 mistake.
 
 ## How a sum is worked out
+
+In decimal, to 34 significant digits, the way phone calculators do it, so a sum comes out as
+written: `0.1+0.2−0.3` is 0, not a tiny leftover. (Computers usually count in binary fractions,
+which can't hold 0.1 exactly.) Only `sin`, `cos`, `tan`, `ln`, `log` and fractional powers are
+worked out more roughly, to 15 digits, which is still three more than the display shows.
 
 In the order arithmetic expects, never straight across as it was typed:
 
@@ -90,8 +96,11 @@ Two more rules worth knowing:
 
 `sin`, `cos` and `tan` read their angle in degrees unless the DEG/RAD chip on the scientific
 keypad says otherwise; the answer changes with it, so the sum is worked out again when it's
-switched. The right angle `tan` can't answer at follows the unit too: 90° in degrees, π/2 in
-radians, and every half turn after either.
+switched. At a whole number of quarter turns the answer is exact: `sin(180)` is 0 and `cos(90)` is
+0, where working through π, which no calculator holds exactly, would leave a tiny 1.2E−16. The
+right angle `tan` can't answer at follows the unit too: 90° in degrees, π/2 in radians, and every
+half turn after either. A huge angle in degrees is brought within one turn exactly before anything
+else, so even `sin(1E20)` is right.
 
 The arithmetic itself (`calc/Evaluator.kt`) knows no Android and no words: it hands back the
 answer or the reason there isn't one, and the display turns that reason into a sentence.
@@ -111,7 +120,11 @@ is true of `XOR` and the shifts.
 ## The programmer pad
 
 The third pad works in whole numbers, 64 bits of them, and wraps round rather than refusing when a
-sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 0.
+sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 0. As on other
+programmer calculators, decimal shows a negative number with a minus sign, while hex, octal and
+binary show all 64 of its bits: −1 is `FFFF FFFF FFFF FFFF` in hex. Answers are grouped for
+reading — hex and binary in fours, octal in threes, decimal in thousands — and a long binary wraps
+onto a few lines rather than being cut off.
 
 - **Bases.** `HEX` `DEC` `OCT` `BIN` along the top row choose what the digits mean, and the one in
   use is the solid key. Switching rewrites what's typed into the new base, so `FF+1` becomes
@@ -126,6 +139,8 @@ sum goes past what fits — `FFFFFFFFFFFFFFFF` is −1, and adding one to it is 
 - **Bitwise keys.** `AND`, `OR`, `XOR` and `NOT` work on the bits of the number, and `<<` and `>>`
   move them left and right. They bind the way C binds them: `<<` and `>>` first, then `AND`, then
   `XOR`, then `OR`, all looser than `+` and `−`. So `1+2&3` is 3, because the `AND` happens first.
+  Shifting by 64 or more moves every bit out, so `1<<64` is 0 (and a negative number shifted right
+  that far is −1, since `>>` keeps the sign); shifting by a negative amount goes the other way.
 
 ## Screens
 

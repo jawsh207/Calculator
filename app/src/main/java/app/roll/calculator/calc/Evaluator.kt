@@ -1,15 +1,13 @@
 package app.roll.calculator.calc
 
-import kotlin.math.E
-import kotlin.math.PI
-import kotlin.math.abs
+import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlin.math.round
 import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.math.tan
 
 /** Which unit sin, cos and tan take their angle in. */
@@ -91,15 +89,35 @@ object Evaluator {
         angles: AngleUnit = AngleUnit.Degrees,
         percent: PercentMode = PercentMode.OfBefore,
     ): Double {
+        val value = exactly(text, angles, percent).toDouble()
+        if (!value.isFinite()) throw CalculationException(Problem.NoAnswer)
+        return value
+    }
+
+    /**
+     * Works out [text] as [evaluate] does, but hands back every one of the 34 decimal digits it
+     * was worked out to, so an answer carried on into the next sum isn't rounded: 2÷3 then −2÷3
+     * is exactly 0. The answer may be too big for the display; [evaluate] says so, this doesn't.
+     */
+    fun exactly(
+        text: String,
+        angles: AngleUnit = AngleUnit.Degrees,
+        percent: PercentMode = PercentMode.OfBefore,
+    ): BigDecimal {
         val tokens = tokenize(text)
         if (tokens.isEmpty()) throw CalculationException(Problem.NothingTyped)
-        return Parser(tokens, angles, percent).sum()
+        return try {
+            Parser(tokens, angles, percent).sum()
+        } catch (tooBig: ArithmeticException) {
+            // A decimal past what can be written at all (an exponent beyond a billion digits).
+            throw CalculationException(Problem.NoAnswer)
+        }
     }
 
     /** One piece of a typed sum. */
     private sealed interface Token {
         /** A number, or one of the constants already turned into one (π, e). */
-        data class Number(val value: Double) : Token
+        data class Number(val value: BigDecimal) : Token
 
         /** + - * / ^ and %; the display's × ÷ − stand for these too. */
         data class Symbol(val symbol: Char) : Token
@@ -147,13 +165,13 @@ object Evaluator {
                         throw CalculationException(Problem.Unfinished)
                     }
                     tokens += Token.Number(
-                        text.substring(start, at).toDoubleOrNull()
+                        text.substring(start, at).toBigDecimalOrNull()
                             ?: throw CalculationException(Problem.NumberMissing)
                     )
                 }
 
                 character == 'π' || character == 'Π' -> {
-                    tokens += Token.Number(PI)
+                    tokens += Token.Number(PI_DECIMAL)
                     at++
                 }
 
@@ -161,8 +179,8 @@ object Evaluator {
                     val start = at
                     while (at < text.length && text[at].isLetter()) at++
                     when (val word = text.substring(start, at).lowercase()) {
-                        "e" -> tokens += Token.Number(E)
-                        "pi" -> tokens += Token.Number(PI)
+                        "e" -> tokens += Token.Number(E_DECIMAL)
+                        "pi" -> tokens += Token.Number(PI_DECIMAL)
                         else -> {
                             if (word !in functions) throw CalculationException(Problem.UnknownFunction)
                             tokens += Token.Function(word)
@@ -202,6 +220,11 @@ object Evaluator {
      * level of binding, from the loosest ([expression]) to the tightest ([primary]). Working this
      * way is what gives the right order of operations without any precedence table to keep in
      * step with the keypad.
+     *
+     * The arithmetic is done in decimal, to 34 significant digits, the way phone calculators do
+     * it, rather than in the binary fractions a Double holds: so 0.1+0.2-0.3 is exactly 0, not
+     * the 5.55E-17 that binary leaves behind. Only the functions and fractional powers go through
+     * Double, and their answers are rounded to the 15 digits a Double gets right.
      */
     private class Parser(
         private val tokens: List<Token>,
@@ -211,10 +234,10 @@ object Evaluator {
         private var at = 0
 
         /** The whole sum. Anything left over after it is a mistake. */
-        fun sum(): Double {
+        fun sum(): BigDecimal {
             val value = expression()
             if (at != tokens.size) throw CalculationException(Problem.LeftOver)
-            return limited(value)
+            return value
         }
 
         /**
@@ -222,7 +245,7 @@ object Evaluator {
          * [PercentMode.OfBefore], a term that is only a percent (10%, -10% or (5+5)%, but not
          * 10%*2 or (10%)) is a share of everything before it: 200+10% adds 10% of 200.
          */
-        private fun expression(): Double {
+        private fun expression(): BigDecimal {
             var value = term()
             while (true) {
                 val token = peek()
@@ -230,8 +253,8 @@ object Evaluator {
                     at++
                     val start = at
                     var amount = term()
-                    if (percent == PercentMode.OfBefore && onlyPercent(start)) amount *= value
-                    if (token.symbol == '+') value += amount else value -= amount
+                    if (percent == PercentMode.OfBefore && onlyPercent(start)) amount = amount.multiply(value, DECIMAL)
+                    value = if (token.symbol == '+') value.add(amount, DECIMAL) else value.subtract(amount, DECIMAL)
                 } else {
                     return value
                 }
@@ -277,24 +300,25 @@ object Evaluator {
          * Multiplication and division, left to right. A number or bracket written straight after
          * something multiplies it, which is how "2π", "3(4+5)" and "2sin(30)" are read.
          */
-        private fun term(): Double {
+        private fun term(): BigDecimal {
             var value = unary()
             while (true) {
                 val token = peek()
                 when {
                     token is Token.Symbol && token.symbol == '*' -> {
                         at++
-                        value *= unary()
+                        value = value.multiply(unary(), DECIMAL)
                     }
 
                     token is Token.Symbol && token.symbol == '/' -> {
                         at++
                         val divisor = unary()
-                        if (divisor == 0.0) throw CalculationException(Problem.DivideByZero)
-                        value /= divisor
+                        if (divisor.signum() == 0) throw CalculationException(Problem.DivideByZero)
+                        value = value.divide(divisor, DECIMAL)
                     }
 
-                    token is Token.Number || token is Token.Function || token is Token.Open -> value *= unary()
+                    token is Token.Number || token is Token.Function || token is Token.Open ->
+                        value = value.multiply(unary(), DECIMAL)
 
                     else -> return value
                 }
@@ -302,11 +326,11 @@ object Evaluator {
         }
 
         /** A leading minus or plus: "-3" and "--3" without needing brackets. */
-        private fun unary(): Double {
+        private fun unary(): BigDecimal {
             val token = peek()
             if (token is Token.Symbol && token.symbol == '-') {
                 at++
-                return -unary()
+                return unary().negate()
             }
             if (token is Token.Symbol && token.symbol == '+') {
                 at++
@@ -316,24 +340,37 @@ object Evaluator {
         }
 
         /** Powers, right to left: 2^3^2 is 2^(3^2). The exponent may carry a minus: 2^-2. */
-        private fun power(): Double {
+        private fun power(): BigDecimal {
             val base = postfix()
             val token = peek()
             if (token is Token.Symbol && token.symbol == '^') {
                 at++
-                return limited(base.pow(unary()))
+                return raise(base, unary())
             }
             return base
         }
 
+        /**
+         * [base] to the power [exponent]. A whole-number power is worked out exactly in decimal,
+         * so 0.1^2 is 0.01 and 2^-2 is 0.25; any other power goes through Double. Either way, a
+         * power too big for the display to write (9^9999), or with no real answer ((-8)^0.5, or
+         * 0 to a negative power), has no answer.
+         */
+        private fun raise(base: BigDecimal, exponent: BigDecimal): BigDecimal {
+            val approximate = limited(base.toDouble().pow(exponent.toDouble()))
+            val whole = exponent.signum() == 0 || exponent.stripTrailingZeros().scale() <= 0
+            if (whole && exponent.abs() <= MAX_EXACT_POWER) return base.pow(exponent.toInt(), DECIMAL)
+            return fifteenDigits(approximate)
+        }
+
         /** A percent sign after something takes a hundredth of it: 50% is 0.5. */
-        private fun postfix(): Double {
+        private fun postfix(): BigDecimal {
             var value = primary()
             while (true) {
                 val token = peek()
                 if (token is Token.Symbol && token.symbol == '%') {
                     at++
-                    value /= 100.0
+                    value = value.movePointLeft(2)
                 } else {
                     return value
                 }
@@ -341,7 +378,7 @@ object Evaluator {
         }
 
         /** A number, a bracket, or a function with the value it applies to. */
-        private fun primary(): Double {
+        private fun primary(): BigDecimal {
             val token = next() ?: throw CalculationException(Problem.Unfinished)
             return when (token) {
                 is Token.Number -> token.value
@@ -360,54 +397,68 @@ object Evaluator {
          * "sin(30)^2" squares the sine rather than the angle, and "sin(30)%" is a hundredth of
          * the sine rather than the sine of 0.3°.
          */
-        private fun function(name: String): Double {
+        private fun function(name: String): BigDecimal {
             val argument = primary()
             return when (name) {
-                "sin" -> limited(sin(radians(argument)))
-                "cos" -> limited(cos(radians(argument)))
-                "tan" -> {
-                    // tan runs off to infinity at a right angle plus each half turn; there's no
-                    // answer to give, rather than a huge one. Which angle that is depends on the
-                    // unit it was typed in.
-                    if (rightAngle(argument)) throw CalculationException(Problem.TanUndefined)
-                    limited(tan(radians(argument)))
-                }
-                "ln" -> if (argument <= 0) {
+                "sin", "cos", "tan" -> trigonometry(name, argument)
+                "ln" -> if (argument.signum() <= 0) {
                     throw CalculationException(Problem.LogNeedsPositive)
                 } else {
-                    limited(ln(argument))
+                    fifteenDigits(limited(ln(argument.toDouble())))
                 }
-                "log" -> if (argument <= 0) {
+                "log" -> if (argument.signum() <= 0) {
                     throw CalculationException(Problem.LogNeedsPositive)
                 } else {
-                    limited(log10(argument))
+                    fifteenDigits(limited(log10(argument.toDouble())))
                 }
-                "sqrt" -> if (argument < 0) {
+                // Square roots are worked out in decimal too, so √16 is exactly 4.
+                "sqrt" -> if (argument.signum() < 0) {
                     throw CalculationException(Problem.RootNeedsPositive)
                 } else {
-                    limited(sqrt(argument))
+                    argument.sqrt(DECIMAL)
                 }
                 else -> throw CalculationException(Problem.UnknownFunction)
             }
         }
 
-        /** [angle] in radians, which is what the maths functions want. */
-        private fun radians(angle: Double): Double =
-            if (angles == AngleUnit.Degrees) Math.toRadians(angle) else angle
+        /**
+         * sin, cos or tan ([name]) of [angle], read in the unit being used. At a whole number of
+         * quarter turns the answer is given exactly: sin 180° is 0 and cos 90° is 0, where working
+         * through π (which no computer holds exactly) would leave 1.2E-16. tan at an odd number of
+         * quarter turns (90°, 270°, π/2) has no answer at all. Degrees are first brought within
+         * one turn exactly, in decimal, so even a huge angle comes out right.
+         */
+        private fun trigonometry(name: String, angle: BigDecimal): BigDecimal {
+            val turned = if (angles == AngleUnit.Degrees) angle.remainder(FULL_TURN_DEGREES) else angle
+            val quarter = turned.divide(if (angles == AngleUnit.Degrees) QUARTER_TURN_DEGREES else QUARTER_TURN_RADIANS, DECIMAL)
+            val nearest = quarter.setScale(0, RoundingMode.HALF_EVEN)
+            if (quarter.subtract(nearest).abs() < SNAP) {
+                // Which quarter of the circle, 0 to 3, counting the way round angles go.
+                val which = nearest.remainder(FOUR).toInt().let { if (it < 0) it + 4 else it }
+                return when (name) {
+                    "sin" -> QUARTER_SINES[which]
+                    "cos" -> QUARTER_SINES[(which + 1) % 4]
+                    else -> if (which % 2 == 1) throw CalculationException(Problem.TanUndefined) else BigDecimal.ZERO
+                }
+            }
+            val radians = if (angles == AngleUnit.Degrees) Math.toRadians(turned.toDouble()) else turned.toDouble()
+            return fifteenDigits(
+                limited(
+                    when (name) {
+                        "sin" -> sin(radians)
+                        "cos" -> cos(radians)
+                        else -> tan(radians)
+                    }
+                )
+            )
+        }
 
         /**
-         * True when [angle], read in the unit being used, is a right angle plus a whole number of
-         * half turns, which is exactly where tan has no answer.
+         * [value], worked out as a Double, rounded to the 15 significant digits a Double gets
+         * right, so sin 30° is 0.5 rather than 0.49999999999999994.
          */
-        private fun rightAngle(angle: Double): Boolean =
-            if (angles == AngleUnit.Degrees) {
-                abs(abs(angle % 180.0) - 90.0) < 1e-9
-            } else {
-                // In radians the right angles sit half a turn apart too: π/2, 3π/2, and back
-                // through -π/2, so a whole number of half turns after π/2 is where they are.
-                val halfTurns = angle / PI - 0.5
-                abs(halfTurns - round(halfTurns)) < 1e-12
-            }
+        private fun fifteenDigits(value: Double): BigDecimal =
+            BigDecimal(value).round(MathContext(15)).stripTrailingZeros()
 
         /** [value] if it's a number the display can write, otherwise why it isn't. */
         private fun limited(value: Double): Double {
@@ -419,4 +470,29 @@ object Evaluator {
 
         private fun next(): Token? = if (at < tokens.size) tokens[at++] else null
     }
+
+    /** The digits every step of a sum is kept to: 34 significant digits, decimal rounding. */
+    private val DECIMAL = MathContext.DECIMAL128
+
+    /** π and e to the same 34 digits. */
+    private val PI_DECIMAL = BigDecimal("3.141592653589793238462643383279503")
+    private val E_DECIMAL = BigDecimal("2.718281828459045235360287471352662")
+
+    private val FULL_TURN_DEGREES = BigDecimal(360)
+    private val QUARTER_TURN_DEGREES = BigDecimal(90)
+    private val QUARTER_TURN_RADIANS = PI_DECIMAL.divide(BigDecimal(2), DECIMAL)
+    private val FOUR = BigDecimal(4)
+
+    /** sin at 0, 1, 2 and 3 quarter turns; cos is the same a quarter turn on. */
+    private val QUARTER_SINES = listOf(BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ONE.negate())
+
+    /**
+     * How close to a whole number of quarter turns an angle must be to count as one: closer than
+     * anything typed on purpose, but loose enough for π/2 written out to the 16 digits a carried
+     * answer or a Double has (1.5707963267948966 is π/2 to the person who typed it).
+     */
+    private val SNAP = BigDecimal("1E-14")
+
+    /** Whole powers up to this are worked out exactly; beyond it, Double's answer is close enough. */
+    private val MAX_EXACT_POWER = BigDecimal(9999)
 }

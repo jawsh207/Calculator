@@ -57,10 +57,14 @@ class ProgrammerCorrectnessTest {
     }
 
     @Test
-    fun `shifts read only the six bits a shift reads`() {
-        for (a in numbers) for (shift in listOf(0, 1, 3, 63, 64, 65, 130)) {
-            assertEquals("$a<<$shift", a shl (shift and 63), value("$a<<$shift"))
-            assertEquals("$a>>$shift", a shr (shift and 63), value("$a>>$shift"))
+    fun `shifts match the machine's within the width and move every bit out past it`() {
+        for (a in numbers) for (shift in listOf(0, 1, 3, 63)) {
+            assertEquals("$a<<$shift", a shl shift, value("$a<<$shift"))
+            assertEquals("$a>>$shift", a shr shift, value("$a>>$shift"))
+        }
+        for (a in numbers) for (shift in listOf(64, 65, 130)) {
+            assertEquals("$a<<$shift", 0L, value("$a<<$shift"))
+            assertEquals("$a>>$shift", if (a < 0) -1L else 0L, value("$a>>$shift"))
         }
     }
 
