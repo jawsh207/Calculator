@@ -51,6 +51,10 @@ fun Keypad(
                     KeyButton(
                         key = key,
                         chosen = key.base != null && key.base == activeBase,
+                        // A digit the chosen base doesn't have (8 in binary, A in decimal) is
+                        // greyed out and can't be pressed, rather than looking like it works.
+                        usable = key.kind != KeyKind.Digit || activeBase == null ||
+                            key.typed.uppercase() in activeBase.digits,
                         onClick = { onPress(key) },
                         modifier = Modifier.weight(key.span.toFloat()).fillMaxHeight(),
                     )
@@ -64,10 +68,17 @@ fun Keypad(
  * One key. Its colour says what it does, from the wallpaper's own palette: the digits are a
  * bright surface, the operators a primary container, the functions a secondary one, "=" the
  * primary colour, and Clear the error container so it reads as the one that undoes things. A base
- * key on the programmer pad goes solid in the primary colour while that base is the chosen one.
+ * key on the programmer pad goes solid in the primary colour while that base is the chosen one,
+ * and a digit that isn't [usable] in it is greyed out and can't be pressed.
  */
 @Composable
-private fun KeyButton(key: CalcKey, chosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun KeyButton(
+    key: CalcKey,
+    chosen: Boolean,
+    usable: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val container = when (key.kind) {
         KeyKind.Equals -> colors.primary
@@ -96,10 +107,12 @@ private fun KeyButton(key: CalcKey, chosen: Boolean, onClick: () -> Unit, modifi
     }
     Surface(
         onClick = onClick,
+        enabled = usable,
         modifier = modifier.semantics { contentDescription = spoken },
         shape = RoundedCornerShape(24.dp),
-        color = container,
-        contentColor = content,
+        // Material's look for something that can't be used: a faint container, faded content.
+        color = if (usable) container else colors.onSurface.copy(alpha = 0.06f),
+        contentColor = if (usable) content else colors.onSurface.copy(alpha = 0.38f),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(

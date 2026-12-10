@@ -94,12 +94,22 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
         carriedExact = null
     }
 
-    /** Puts a sum from the history back on the display, as it was left. */
-    fun load(sum: String) {
+    /**
+     * Puts a sum from the history back on the display, as it was left, in [angleUnit] when the
+     * history kept one.
+     */
+    fun load(sum: String, angleUnit: AngleUnit? = null) {
         clear()
+        // A sum with sin, cos or tan in it comes back in the unit it was worked out in, so it
+        // gives the answer the history shows for it.
+        if (angleUnit != null) angles = angleUnit
         expression = sum
         preview()
     }
+
+    /** The unit worth keeping with the sum on screen: the angle unit if it uses one, else none. */
+    fun angleSetting(): AngleUnit? =
+        if (listOf("sin(", "cos(", "tan(").any { it in expression }) angles else null
 
     /** Takes back the last key, a whole function name at a time. */
     private fun delete() {
@@ -188,6 +198,9 @@ class CalculatorState(angles: AngleUnit = AngleUnit.Degrees) {
         }
         try {
             result = Numbers.format(Evaluator.evaluate(workedOut(), angles, percent))
+            // After "=", switching DEG/RAD or the percent setting changes the answer, and the
+            // answer an operator carries on has to change with it.
+            if (answered) answerExact = exactText(Evaluator.exactly(workedOut(), angles, percent))
             problem = null
         } catch (refused: CalculationException) {
             // A half-typed sum is normal, so only real mistakes get a sentence.

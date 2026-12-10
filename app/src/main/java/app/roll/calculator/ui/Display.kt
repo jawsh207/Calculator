@@ -116,4 +116,5 @@ fun Problem.sentence(): Int = when (this) {
     Problem.NoAnswer -> R.string.problem_no_answer
     Problem.UnknownFunction -> R.string.problem_unknown_function
     Problem.UnknownSymbol -> R.string.problem_unknown_symbol
+    Problem.TooDeep -> R.string.problem_too_deep
 }

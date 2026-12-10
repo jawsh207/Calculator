@@ -5,8 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** A finished sum that has been kept: what was typed, what it came to, and the pad that made it. */
-data class Memory(val sum: String, val answer: String, val layout: String = "")
+/**
+ * A finished sum that has been kept: what was typed, what it came to, the pad that made it, and
+ * the [setting] it was read in — the base for a programmer sum (so FF+1 comes back as hex), or
+ * DEG or RAD for a sum with sin, cos or tan in it (so it comes back with the same answer) — or
+ * empty when nothing else changes the answer.
+ */
+data class Memory(val sum: String, val answer: String, val layout: String = "", val setting: String = "")
 
 /** Where a finished sum is kept, so a pad needn't know about screens or storage. */
 fun interface SumKeeper {
@@ -30,10 +35,13 @@ class HistoryStore(context: Context) {
     var keep by mutableStateOf(prefs.getBoolean(KEEP, true))
         private set
 
-    /** Keeps [sum] and [answer] from the pad called [layout], newest first and never twice. */
-    fun record(sum: String, answer: String, layout: String) {
+    /**
+     * Keeps [sum] and [answer] from the pad called [layout], read in [setting] (see [Memory]),
+     * newest first and never twice.
+     */
+    fun record(sum: String, answer: String, layout: String, setting: String = "") {
         if (!keep) return
-        val memory = Memory(sum, answer, layout)
+        val memory = Memory(sum, answer, layout, setting)
         entries = (listOf(memory) + entries.filterNot { it == memory }).take(LIMIT)
         write()
     }
@@ -55,28 +63,40 @@ class HistoryStore(context: Context) {
     }
 
     /** The sums written down, or none when nothing has been kept. */
-    private fun read(): List<Memory> = prefs.getString(SUMS, "").orEmpty()
-        .lineSequence()
-        .mapNotNull { line ->
-            val parts = line.split(SEPARATOR)
-            if (parts.size == 3) Memory(parts[0], parts[1], parts[2]) else null
-        }
-        .toList()
+    private fun read(): List<Memory> = decode(prefs.getString(SUMS, "").orEmpty())
 
     /** Writes every kept sum down, newest first. */
     private fun write() {
-        prefs.edit()
-            .putString(SUMS, entries.joinToString("\n") { it.sum + SEPARATOR + it.answer + SEPARATOR + it.layout })
-            .apply()
+        prefs.edit().putString(SUMS, encode(entries)).apply()
     }
 
-    private companion object {
-        /** How many sums are kept. */
-        const val LIMIT = 100
-        const val KEEP = "keep"
-        const val SUMS = "sums"
+    internal companion object {
+        /** [entries] as one piece of text: a line each, its parts split by [SEPARATOR]. */
+        fun encode(entries: List<Memory>): String =
+            entries.joinToString("\n") { listOf(it.sum, it.answer, it.layout, it.setting).joinToString(SEPARATOR) }
 
-        /** A character no sum can hold, so the three parts of a line can't run together. */
-        const val SEPARATOR = "\u001F"
+        /**
+         * The sums in [text], written by [encode]. Sums kept before the setting was kept have
+         * three parts and come back without one; a line that's neither is skipped.
+         */
+        fun decode(text: String): List<Memory> = text
+            .lineSequence()
+            .mapNotNull { line ->
+                val parts = line.split(SEPARATOR)
+                when (parts.size) {
+                    3 -> Memory(parts[0], parts[1], parts[2])
+                    4 -> Memory(parts[0], parts[1], parts[2], parts[3])
+                    else -> null
+                }
+            }
+            .toList()
+
+        /** How many sums are kept. */
+        private const val LIMIT = 100
+        private const val KEEP = "keep"
+        private const val SUMS = "sums"
+
+        /** A character no sum can hold, so the parts of a line can't run together. */
+        private const val SEPARATOR = "\u001F"
     }
 }

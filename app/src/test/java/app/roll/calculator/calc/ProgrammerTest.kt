@@ -123,4 +123,13 @@ class ProgrammerTest {
         assertEquals(4L, Programmer.evaluate("1<<-2*-1", Base.Dec))
         assertEquals(2L, Programmer.evaluate("8<<(0-2)", Base.Dec))
     }
+
+    @Test
+    fun `thousands of brackets or signs say so rather than crash`() {
+        val deep = assertThrows(CalculationException::class.java) {
+            Programmer.evaluate("(".repeat(3000) + "1" + ")".repeat(3000), Base.Dec)
+        }
+        assertEquals(Problem.TooDeep, deep.problem)
+        assertEquals(-1L, Programmer.evaluate("~".repeat(100) + "~0", Base.Dec))
+    }
 }

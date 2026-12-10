@@ -65,9 +65,14 @@ class ProgrammerState(base: Base = Base.Dec) {
         preview()
     }
 
-    /** Puts a sum from the history back on the pad, as it was left. */
-    fun load(sum: String) {
+    /**
+     * Puts a sum from the history back on the pad, as it was left. [typedIn] is the base it was
+     * typed in, which the pad switches to, since the same digits mean another number in another
+     * base; a sum kept without one is read in the base the pad is on.
+     */
+    fun load(sum: String, typedIn: Base? = null) {
         clear()
+        if (typedIn != null) base = typedIn
         expression = sum
         preview()
     }

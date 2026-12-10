@@ -154,4 +154,31 @@ class EvaluatorTest {
         // a whole number of turns.
         assertEquals(Numbers.format(value("sin(280)")), Numbers.format(value("sin(1E20)")))
     }
+
+    @Test
+    fun `huge and deep sums answer quickly or say why`() {
+        // Thousands of brackets or signs can't crash the app.
+        assertEquals(Problem.TooDeep, problem("(".repeat(3000) + "1" + ")".repeat(3000)))
+        assertEquals(Problem.TooDeep, problem("-".repeat(5000) + "1"))
+        assertEquals(42.0, value("(".repeat(100) + "42" + ")".repeat(100)), 0.0)
+        // A logarithm of a number too big for a Double is still a perfectly good answer.
+        assertEquals(500.0, value("log(1" + "0".repeat(500) + ")"), 1e-9)
+        assertEquals(-300.0, value("log(1E-300)"), 1e-9)
+        assertEquals(Math.log(10.0) * 500, value("ln(1" + "0".repeat(500) + ")"), 1e-9)
+        // An enormous angle in degrees is brought within a turn instantly: 10^n is 280 past a
+        // whole number of turns for every n of 3 or more.
+        assertEquals(value("sin(280)"), value("sin(1E999999)"), 0.0)
+        assertEquals(value("cos(80)"), value("cos(-1E99999999)"), 0.0)
+    }
+
+    @Test
+    fun `logarithms close to 1 keep their digits`() {
+        assertEquals("1E-13", Numbers.format(value("ln(1.0000000000001)")))
+        assertEquals("-1E-13", Numbers.format(value("ln(0.9999999999999)")))
+        assertEquals("4.342944819E-14", Numbers.format(value("log(1.0000000000001)")))
+        // Exact powers of ten still come out whole.
+        assertEquals("3", Numbers.format(value("log(1000)")))
+        assertEquals("-2", Numbers.format(value("log(0.01)")))
+        assertEquals("1", Numbers.format(value("ln(e)")))
+    }
 }

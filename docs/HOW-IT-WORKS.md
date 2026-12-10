@@ -21,7 +21,10 @@ display has room for a long sum.
 
 The bar along the top is the history. Touching it puts the sums already worked out on the screen in
 place of the pad; typing narrows that list to the ones the letters or digits turn up in, in the sum
-or in its answer. Tapping one puts it back on the pad that worked it out, in the tab it came from.
+or in its answer. Tapping one puts it back on the pad that worked it out, in the tab it came from,
+and in the setting it was worked out in: a programmer sum comes back in its base (so `10+10` typed
+in binary is still 4), and a sum with `sin`, `cos` or `tan` in it comes back in DEG or RAD as it
+was, so it gives the answer the history shows.
 The cross at the end of the bar empties it and puts the pad back, and so does choosing a tab.
 Going back does the same: while the history is on screen, back closes it and returns to the pad
 that was there before, rather than leaving the app.
@@ -46,7 +49,8 @@ Two lines and a bottom line:
   after `=`. It shows twelve digits at most; a very big or very small answer is written with an
   exponent, like `1.5E12`.
 - **A sentence**, when the sum can't be worked out: dividing by zero, the root of a negative
-  number, logarithms of zero, `tan` at a right angle, a bracket left open. While a sum is merely half-typed
+  number, logarithms of zero, `tan` at a right angle, a bracket left open, or brackets and signs
+nested hundreds deep (the calculator stops there rather than run out of room and close). While a sum is merely half-typed
   (`2+`), no sentence appears, because that isn't a mistake.
 
 After `=`, pressing an operator carries the answer on into a new sum; pressing a digit starts a
@@ -129,8 +133,8 @@ onto a few lines rather than being cut off.
 - **Bases.** `HEX` `DEC` `OCT` `BIN` along the top row choose what the digits mean, and the one in
   use is the solid key. Switching rewrites what's typed into the new base, so `FF+1` becomes
   `255+1` when you move from hex to decimal. A key whose digit the chosen base doesn't have — `A` in
-  decimal, `8` in binary — does nothing, and neither does a digit that would take a number past 64
-  bits, so every number typed can be rewritten in every base.
+  decimal, `8` in binary — is greyed out and can't be pressed, and a digit that would take a number
+  past 64 bits does nothing, so every number typed can be rewritten in every base.
 - **Brackets.** A bracket written straight after a value multiplies it, as on the other pads:
   `2(3)` is 6. `NOT` goes in front of a value, so after a number it does nothing, and a new
   operator replaces a shift or `XOR` before it as well as the one-character ones.

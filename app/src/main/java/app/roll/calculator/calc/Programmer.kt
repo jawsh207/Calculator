@@ -34,7 +34,13 @@ object Programmer {
     fun evaluate(text: String, base: Base): Long {
         val tokens = tokenize(text, base)
         if (tokens.isEmpty()) throw CalculationException(Problem.NothingTyped)
-        return Parser(tokens).sum()
+        return try {
+            Parser(tokens).sum()
+        } catch (tooDeep: StackOverflowError) {
+            // A backstop: the parser stops at MAX_DEPTH long before this, but a sum must never
+            // be able to crash the app.
+            throw CalculationException(Problem.TooDeep)
+        }
     }
 
     /**
@@ -294,8 +300,22 @@ object Programmer {
             }
         }
 
+        /** How many brackets and signs the parser is inside. */
+        private var depth = 0
+
         /** A leading minus, plus or not, which bind tighter than anything but a bracket. */
         private fun unary(): Long {
+            // Each level is a call inside a call; thousands would run out of stack and crash.
+            if (++depth > MAX_DEPTH) throw CalculationException(Problem.TooDeep)
+            try {
+                return signed()
+            } finally {
+                depth--
+            }
+        }
+
+        /** The value [unary] reads, after any signs in front of it. */
+        private fun signed(): Long {
             when {
                 symbolIs("~") -> {
                     at++
@@ -342,4 +362,7 @@ object Programmer {
         /** The next token, or null at the end of the sum. */
         private fun next(): Token? = if (at < tokens.size) tokens[at++] else null
     }
+
+    /** How deeply brackets and signs may nest: far more than any sum anyone types. */
+    private const val MAX_DEPTH = 1000
 }

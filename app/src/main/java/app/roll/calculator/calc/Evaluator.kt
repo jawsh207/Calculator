@@ -1,10 +1,13 @@
 package app.roll.calculator.calc
 
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.ln
+import kotlin.math.ln1p
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
@@ -59,6 +62,9 @@ enum class Problem {
     /** Letters that aren't one of the calculator's functions. */
     UnknownFunction,
 
+    /** Brackets or signs nested deeper than the calculator follows (thousands of them). */
+    TooDeep,
+
     /** A character that has no place in a sum. */
     UnknownSymbol,
 }
@@ -111,6 +117,10 @@ object Evaluator {
         } catch (tooBig: ArithmeticException) {
             // A decimal past what can be written at all (an exponent beyond a billion digits).
             throw CalculationException(Problem.NoAnswer)
+        } catch (tooDeep: StackOverflowError) {
+            // A backstop: the parser stops at MAX_DEPTH long before this, but a sum must never
+            // be able to crash the app.
+            throw CalculationException(Problem.TooDeep)
         }
     }
 
@@ -325,8 +335,29 @@ object Evaluator {
             }
         }
 
+        /** How many brackets, functions and signs the parser is inside, counted by [deeper]. */
+        private var depth = 0
+
+        /**
+         * Goes one level deeper into the sum, refusing past [MAX_DEPTH]: each level is a call
+         * inside a call, and thousands of them would run the phone out of stack and crash.
+         */
+        private fun deeper() {
+            if (++depth > MAX_DEPTH) throw CalculationException(Problem.TooDeep)
+        }
+
         /** A leading minus or plus: "-3" and "--3" without needing brackets. */
         private fun unary(): BigDecimal {
+            deeper()
+            try {
+                return signed()
+            } finally {
+                depth--
+            }
+        }
+
+        /** The value [unary] reads, after any signs in front of it. */
+        private fun signed(): BigDecimal {
             val token = peek()
             if (token is Token.Symbol && token.symbol == '-') {
                 at++
@@ -379,6 +410,16 @@ object Evaluator {
 
         /** A number, a bracket, or a function with the value it applies to. */
         private fun primary(): BigDecimal {
+            deeper()
+            try {
+                return item()
+            } finally {
+                depth--
+            }
+        }
+
+        /** What [primary] reads: a number, a bracket with a sum inside, or a function. */
+        private fun item(): BigDecimal {
             val token = next() ?: throw CalculationException(Problem.Unfinished)
             return when (token) {
                 is Token.Number -> token.value
@@ -404,12 +445,12 @@ object Evaluator {
                 "ln" -> if (argument.signum() <= 0) {
                     throw CalculationException(Problem.LogNeedsPositive)
                 } else {
-                    fifteenDigits(limited(ln(argument.toDouble())))
+                    fifteenDigits(limited(logarithm(argument, Math.E)))
                 }
                 "log" -> if (argument.signum() <= 0) {
                     throw CalculationException(Problem.LogNeedsPositive)
                 } else {
-                    fifteenDigits(limited(log10(argument.toDouble())))
+                    fifteenDigits(limited(logarithm(argument, 10.0)))
                 }
                 // Square roots are worked out in decimal too, so √16 is exactly 4.
                 "sqrt" -> if (argument.signum() < 0) {
@@ -429,10 +470,13 @@ object Evaluator {
          * one turn exactly, in decimal, so even a huge angle comes out right.
          */
         private fun trigonometry(name: String, angle: BigDecimal): BigDecimal {
-            val turned = if (angles == AngleUnit.Degrees) angle.remainder(FULL_TURN_DEGREES) else angle
+            val turned = if (angles == AngleUnit.Degrees) withinOneTurn(angle) else angle
             val quarter = turned.divide(if (angles == AngleUnit.Degrees) QUARTER_TURN_DEGREES else QUARTER_TURN_RADIANS, DECIMAL)
-            val nearest = quarter.setScale(0, RoundingMode.HALF_EVEN)
-            if (quarter.subtract(nearest).abs() < SNAP) {
+            // Past a quadrillion quarter turns (only possible in radians, since degrees were
+            // brought within a turn), no angle is a whole number of them that could be told apart
+            // from its neighbours, and rounding such a number would take forever.
+            val nearest = if (quarter.abs() < MAX_SNAPPED) quarter.setScale(0, RoundingMode.HALF_EVEN) else null
+            if (nearest != null && quarter.subtract(nearest).abs() < SNAP) {
                 // Which quarter of the circle, 0 to 3, counting the way round angles go.
                 val which = nearest.remainder(FOUR).toInt().let { if (it < 0) it + 4 else it }
                 return when (name) {
@@ -451,6 +495,48 @@ object Evaluator {
                     }
                 )
             )
+        }
+
+        /**
+         * The logarithm of [positive] in [base] (10 for log, e for ln), accurate wherever
+         * [positive] is. Close to 1, it's worked out from how far it is from 1, exactly, since a
+         * Double can't hold 1.0000000000001 well enough to tell its log is 1E-13. Past what a
+         * Double holds (a 500-digit number has a log of about 500, a perfectly good answer), its
+         * power of ten is split off first so only the leading digits go through Double.
+         */
+        private fun logarithm(positive: BigDecimal, base: Double): Double {
+            val offset = positive.subtract(BigDecimal.ONE)
+            if (offset.abs() < HALF) return ln1p(offset.toDouble()) / ln(base)
+            val power = positive.precision() - positive.scale() - 1
+            if (abs(power) < 300) {
+                val whole = positive.toDouble()
+                return if (base == 10.0) log10(whole) else ln(whole)
+            }
+            val leading = positive.movePointLeft(power).toDouble()
+            return (log10(leading) + power) * (if (base == 10.0) 1.0 else LN_10)
+        }
+
+        /**
+         * [angle] in degrees brought, exactly, to the same direction between -180 and 180. Kept
+         * near zero rather than 0 to 360 because that's where a Double is most precise: -0.0015°
+         * stays -0.0015°, not 359.9985°, whose sine loses digits. A plain remainder would write
+         * the whole of a huge angle out first (1E999999 is a million digits), so the remainder of
+         * its power of ten is found by modular arithmetic instead, which is instant at any size.
+         */
+        private fun withinOneTurn(angle: BigDecimal): BigDecimal {
+            val remainder = if (angle.scale() >= 0) {
+                angle.remainder(FULL_TURN_DEGREES)
+            } else {
+                val turn = BigInteger.valueOf(360)
+                val digits = angle.unscaledValue().mod(turn)
+                val power = BigInteger.TEN.modPow(BigInteger.valueOf(-angle.scale().toLong()), turn)
+                BigDecimal(digits.multiply(power).mod(turn))
+            }
+            return when {
+                remainder > HALF_TURN_DEGREES -> remainder.subtract(FULL_TURN_DEGREES)
+                remainder <= HALF_TURN_DEGREES.negate() -> remainder.add(FULL_TURN_DEGREES)
+                else -> remainder
+            }
         }
 
         /**
@@ -479,6 +565,7 @@ object Evaluator {
     private val E_DECIMAL = BigDecimal("2.718281828459045235360287471352662")
 
     private val FULL_TURN_DEGREES = BigDecimal(360)
+    private val HALF_TURN_DEGREES = BigDecimal(180)
     private val QUARTER_TURN_DEGREES = BigDecimal(90)
     private val QUARTER_TURN_RADIANS = PI_DECIMAL.divide(BigDecimal(2), DECIMAL)
     private val FOUR = BigDecimal(4)
@@ -492,6 +579,18 @@ object Evaluator {
      * answer or a Double has (1.5707963267948966 is π/2 to the person who typed it).
      */
     private val SNAP = BigDecimal("1E-14")
+
+    /** ln 10, to turn a base-ten logarithm into a natural one. */
+    private val LN_10 = ln(10.0)
+
+    /** Within this of 1, a logarithm is worked out from the distance to 1. */
+    private val HALF = BigDecimal("0.5")
+
+    /** How deeply brackets, functions and signs may nest: far more than any sum anyone types. */
+    private const val MAX_DEPTH = 1000
+
+    /** Beyond this many quarter turns, an angle isn't checked for being a whole number of them. */
+    private val MAX_SNAPPED = BigDecimal("1E15")
 
     /** Whole powers up to this are worked out exactly; beyond it, Double's answer is close enough. */
     private val MAX_EXACT_POWER = BigDecimal(9999)

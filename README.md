@@ -43,7 +43,7 @@ screen before it.
   `0.1+0.2−0.3` is 0 and `sin(180)` is 0, not a tiny leftover like 1.2E−16.
 - **Live answer:** the answer is worked out again after every key, so the display shows what the
   sum is worth as it's typed, not only after `=`.
-- **Functions:** `sin`, `cos`, `tan`, `ln`, `log`, `√` and powers, plus the constants `π` and `e`.
+- **Functions:** `sin`, `cos`, `tan`, `ln`, `log`, `√` and powers, plus the constant `π`.
 - **Angles:** the scientific keypad shows a DEG/RAD chip; trigonometry keys change answer with it,
   and `tan` at a right angle — 90°, or π/2 in radians — says it has no answer instead of returning
   a huge number.

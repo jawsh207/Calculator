@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.roll.calculator.R
+import app.roll.calculator.calc.Base
+import app.roll.calculator.calc.Programmer
 import app.roll.calculator.calc.pretty
 
 /**
@@ -80,7 +82,13 @@ private fun HistoryRow(memory: Memory, shape: Shape, onPick: (Memory) -> Unit) {
             )
             Text(
                 // Grouped like the display, except a programmer answer, whose digits stay together.
-                text = if (memory.layout == Layout.Programmer.name) memory.answer else pretty(memory.answer),
+                text = if (memory.layout == Layout.Programmer.name) {
+                    // In the base it was worked out in, grouped as the programmer display groups it.
+                    Base.entries.firstOrNull { it.name == memory.setting }
+                        ?.let { base -> drawn(Programmer.grouped(memory.answer, base)) } ?: memory.answer
+                } else {
+                    pretty(memory.answer)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

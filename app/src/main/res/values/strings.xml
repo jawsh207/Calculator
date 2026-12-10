@@ -52,4 +52,5 @@
     <string name="problem_no_answer">That has no answer.</string>
     <string name="problem_unknown_function">That function isn\'t on this calculator.</string>
     <string name="problem_unknown_symbol">That symbol can\'t be used here.</string>
+    <string name="problem_too_deep">That\'s nested too deeply to work out.</string>
 </resources>

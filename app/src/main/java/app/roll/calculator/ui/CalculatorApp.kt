@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.roll.calculator.R
+import app.roll.calculator.calc.AngleUnit
+import app.roll.calculator.calc.Base
 
 /**
  * The whole app: the search bar, with the settings button inside it, at the top; the display above
@@ -85,8 +87,12 @@ fun CalculatorApp() {
     // Each pad hands its finished sums to the history, tagged with the pad that worked them out,
     // so a sum from the history opens on the pad that made it.
     SideEffect {
-        state.keeper = SumKeeper { sum, answer -> history.record(sum, answer, layout.name) }
-        programmer.keeper = SumKeeper { sum, answer -> history.record(sum, answer, Layout.Programmer.name) }
+        state.keeper = SumKeeper { sum, answer ->
+            history.record(sum, answer, layout.name, state.angleSetting()?.name.orEmpty())
+        }
+        programmer.keeper = SumKeeper { sum, answer ->
+            history.record(sum, answer, Layout.Programmer.name, programmer.base.name)
+        }
     }
 
     // The percent choice on the settings page decides how the pads read a percent.
@@ -171,7 +177,13 @@ fun CalculatorApp() {
                     onPick = { memory ->
                         val entry = pads.firstOrNull { it.name == memory.layout } ?: Layout.Basic
                         layout = entry
-                        if (entry == Layout.Programmer) programmer.load(memory.sum) else state.load(memory.sum)
+                        // Back in the base or angle unit it was worked out in, so it gives the
+                        // answer the history shows.
+                        if (entry == Layout.Programmer) {
+                            programmer.load(memory.sum, Base.entries.firstOrNull { it.name == memory.setting })
+                        } else {
+                            state.load(memory.sum, AngleUnit.entries.firstOrNull { it.name == memory.setting })
+                        }
                         query = ""
                         searching = false
                     },
