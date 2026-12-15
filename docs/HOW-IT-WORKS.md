@@ -175,6 +175,7 @@ onto a few lines rather than being cut off.
 | Wallpaper colours, the search bar colour, the typeface and the Material 3 Expressive theme | `ui/theme/Theme.kt` |
 | Every word the app shows | `res/values/strings.xml` |
 | The app's name and its version code and name | `res/values/strings.xml`, `version.txt` |
+| Publishing on Zapstore, by hand from the Actions tab: the store listing, the publish and claim workflows, and the one file they add to Zapstore's publishing tool | `zapstore.yaml`, `.github/workflows/zapstore-publish.yml`, `.github/workflows/zapstore-claim.yml`, `.github/zapstore/ci_proof_signer.go` |
 
 ## Tests
 
