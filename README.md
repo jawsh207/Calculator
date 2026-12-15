@@ -13,6 +13,14 @@ brackets first, then powers, then multiplication and division, then addition and
 Everything stays on the phone. Calculator has no account, no cloud and no internet permission
 (the build strips it even if a library asks for it), and uses no Google services.
 
+## Screenshots
+
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Basic, with the answer worked out as you type"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Scientific"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Programmer, with the number in every base">
+
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="History"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="200" alt="Dark theme"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="200" alt="Side by side on its side">
+
+Taken on an emulator by the Screenshots workflow (`.github/workflows/screenshots.yml`).
+
 ## Layouts
 
 | Layout | What's on it |
