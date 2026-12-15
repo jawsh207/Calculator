@@ -139,7 +139,7 @@ shot basic
 
 if tap Scientific; then
   sleep 2
-  press "Clear all" √ 1 4 4 + 2 ^ 1 0 − sin 3 0 ")"
+  press "Clear all" √ 1 4 4 ")" + 2 ^ 1 0 − sin 3 0 ")"
   sleep 1
   shot scientific
   press =
@@ -167,7 +167,7 @@ tap Scientific && sleep 1
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 sleep 4
-press "Clear all" "(" 1 + √ 5 ")" ÷ 2
+press "Clear all" "(" 1 + √ 5 ")" ")" ÷ 2
 sleep 1
 shot landscape
 adb shell settings put system user_rotation 0
@@ -175,6 +175,7 @@ sleep 3
 
 adb shell cmd uimode night yes
 sleep 3
+adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/.MainActivity" > /dev/null
 sleep 3
 tap Basic && sleep 1
